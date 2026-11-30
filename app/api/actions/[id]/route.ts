@@ -93,7 +93,33 @@ export async function POST(
         // becomes visible: the tool really did execute, and some sends may
         // have failed. classifyToolResult reads the real per-recipient
         // results[] sendBroadcast already returns — no tool change needed.
-        const errorInfo = classifyToolResult(pending.tool_name as ToolName, result);
+        let errorInfo = classifyToolResult(pending.tool_name as ToolName, result);
+
+        // Definite non-delivery: the email service refused the request, so nothing
+        // was sent and putting the draft back cannot cause a duplicate. Anything
+        // ambiguous (a throw, a network error, a 5xx, a broadcast where some
+        // recipients got it) is never released and stays "approved".
+        const refused =
+            pending.tool_name === "sendEmail" &&
+            !result.success &&
+            result.data?.delivery === "none";
+        let released = false;
+        if (refused) {
+            const { data: back, error: backError } = await supabase
+                .from("pending_actions")
+                .update({ status: "pending", resolved_at: null })
+                .eq("id", id)
+                .eq("status", "approved")
+                .select("id");
+            released = !backError && !!back && back.length === 1;
+        }
+        if (released && errorInfo) {
+            const reason = String(result.error ?? "").replace(/^sendEmail failed: (Error: )?/, "");
+            errorInfo = {
+                ...errorInfo,
+                summary: `Not sent: ${reason}. Nothing was delivered, and the draft is back in the queue. Edit it or approve again.`,
+            };
+        }
 
         await writeTrace({
             trace_id: pending.trace_id,
@@ -112,7 +138,25 @@ export async function POST(
             latency_ms,
         });
 
-        return NextResponse.json({ success: true, status: "approved", result, errorInfo });
+        if (released) {
+            await writeTrace({
+                trace_id: pending.trace_id,
+                step: "permission_check",
+                tool_name: pending.tool_name as ToolName,
+                input: { actionId: id },
+                output: { event: "released", actionId: id },
+                status: "success",
+                latency_ms: 0,
+            });
+        }
+
+        return NextResponse.json({
+            success: true,
+            status: released ? "pending" : "approved",
+            released,
+            result,
+            errorInfo,
+        });
     } catch (err) {
         // Both sendEmail and sendBroadcast catch their own errors and return
         // {success:false} rather than throwing — so reaching this block means

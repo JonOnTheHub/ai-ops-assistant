@@ -633,10 +633,12 @@ function ApprovalCard({
 
       const isJson = (res.headers.get("content-type") ?? "").includes("application/json");
 
-      // A JSON 404 comes from OUR handler: the action is no longer "pending",
-      // i.e. it was already resolved. Telling someone "network error, may not
-      // have been recorded" there would invite a retry that isn't needed.
-      if (res.status === 404 && isJson) {
+      // A JSON 404 or 409 comes from OUR handler: the action is no longer
+      // "pending", i.e. it was already resolved (the approve route claims a
+      // draft atomically and answers 409 when someone else got there first).
+      // Telling someone "network error, may not have been recorded" there would
+      // invite a retry that isn't needed.
+      if ((res.status === 404 || res.status === 409) && isJson) {
         setPendingStatus("failed");
         setErrorMessage("This action was already resolved — no need to retry.");
         setStatus("done");
@@ -690,6 +692,14 @@ function ApprovalCard({
         setPendingStatus("partial");
         setStatus("done");
         setTimeout(() => onResolve(action.id, "partial", summary, info), 1500);
+      } else if (data.released === true) {
+        // The email service refused the send, so nothing was delivered and the
+        // server put the draft back in the queue. Keep the card live: the person
+        // can edit it and approve again, or reject it.
+        setErrorMessage(
+          info?.summary ?? "Not sent. Nothing was delivered, and the draft is back in the queue."
+        );
+        setStatus("idle");
       } else {
         // A hard failure, or the tool "succeeded" while delivering nothing
         // (every send failed). Show the routed summary and keep the card up.

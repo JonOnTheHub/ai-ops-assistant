@@ -23,7 +23,17 @@ export async function sendEmail(args: {
       text: args.body,
     });
 
-    if (error) throw new Error(error.message);
+    if (error) {
+      // A 4xx means Resend refused the request itself, so nothing was sent. The
+      // approve route reads this to put the draft back in the queue. Anything
+      // else (no status code, 5xx) is ambiguous: delivery is unknown, so no flag.
+      const refused = typeof error.statusCode === "number" && error.statusCode >= 400 && error.statusCode < 500;
+      return {
+        success: false,
+        ...(refused ? { data: { delivery: "none" } } : {}),
+        error: `sendEmail failed: ${String(new Error(error.message))}`,
+      };
+    }
 
     return {
       success: true,
