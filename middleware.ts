@@ -2,9 +2,14 @@ import { NextRequest, NextResponse } from "next/server";
 import { hashPassword } from "@/lib/auth";
 
 const PUBLIC_PATHS = ["/login", "/api/auth"];
+const DEMO_PATHS = ["/demo"];
 
 export async function middleware(req: NextRequest) {
     const { pathname } = req.nextUrl;
+
+    if (DEMO_PATHS.includes(pathname)) {
+        return NextResponse.next();
+    }
 
     if (
         PUBLIC_PATHS.some((p) => pathname.startsWith(p)) ||
