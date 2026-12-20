@@ -1,0 +1,3258 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Warrant: an AI agent that has to ask first</title>
+  <meta name="description" content="Warrant is an operations assistant for a fictional Lagos events studio. It plans, calls tools and drafts emails. Anything that leaves the building waits for a person to approve it.">
+  <meta property="og:title" content="Warrant: an AI agent that has to ask first">
+  <meta property="og:description" content="Warrant is an operations assistant for a fictional Lagos events studio. It plans, calls tools and drafts emails. Anything that leaves the building waits for a person to approve it.">
+  <meta property="og:type" content="website">
+  <meta name="theme-color" content="#000000">
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #000000;
+      --panel: #0a0a0a;
+      --inset: #050505;
+      --rule: #262626;
+      --rule-strong: #404040;
+      --ink: #e5e5e5;
+      --muted: #a3a3a3;
+      --dim: #737373;
+      --wasp: #facc15;
+      --s1: 4px;
+      --s2: 8px;
+      --s3: 12px;
+      --s4: 16px;
+      --s5: 24px;
+      --s6: 32px;
+      --s7: 48px;
+      --s8: 64px;
+      --sans: "Geist", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+      --mono: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      --ease: cubic-bezier(0.23, 1, 0.32, 1);
+      --dur-reveal: 460ms;
+      --dur-draw: 520ms;
+      --dur-slide: 220ms;
+      --stagger: 100ms;
+    }
+
+    * {
+      box-sizing: border-box;
+      border-radius: 0;
+    }
+
+    html {
+      background: var(--bg);
+      -webkit-text-size-adjust: 100%;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--sans);
+      font-size: 1rem;
+      font-weight: 400;
+      line-height: 1.6;
+      padding-top: env(safe-area-inset-top);
+      overflow-wrap: break-word;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    button,
+    a {
+      font: inherit;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    button {
+      cursor: pointer;
+      appearance: none;
+      border-radius: 0;
+    }
+
+    button:disabled {
+      cursor: not-allowed;
+      opacity: 0.35;
+    }
+
+    :focus-visible {
+      outline: 2px solid var(--wasp);
+      outline-offset: 2px;
+    }
+
+    h1,
+    h2,
+    h3,
+    p,
+    ol,
+    ul {
+      margin: 0;
+    }
+
+    h1,
+    h2 {
+      color: var(--ink);
+      font-weight: 600;
+    }
+
+    h1 {
+      font-size: clamp(2.125rem, 8vw, 3.75rem);
+      line-height: 1.04;
+      letter-spacing: -0.02em;
+      max-width: 16ch;
+    }
+
+    h2 {
+      font-size: clamp(1.625rem, 5.5vw, 2.5rem);
+      line-height: 1.1;
+      letter-spacing: -0.015em;
+      max-width: 22ch;
+    }
+
+    h3 {
+      color: var(--ink);
+      font-size: 1.125rem;
+      font-weight: 600;
+      line-height: 1.3;
+      letter-spacing: -0.01em;
+    }
+
+    p {
+      max-width: 62ch;
+    }
+
+    .site-header {
+      width: 100%;
+      max-width: 920px;
+      margin: 0 auto;
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: var(--s4);
+      padding: var(--s4) max(var(--s4), env(safe-area-inset-right)) var(--s4) max(var(--s4), env(safe-area-inset-left));
+      border-bottom: 1px solid var(--rule);
+    }
+
+    .brand {
+      color: var(--ink);
+      font-family: var(--mono);
+      font-size: 0.75rem;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      line-height: 1.5;
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+
+    .header-title {
+      min-width: 0;
+      color: var(--muted);
+      font-family: var(--mono);
+      font-size: 0.75rem;
+      font-weight: 500;
+      letter-spacing: 0.06em;
+      line-height: 1.5;
+      text-align: right;
+      text-transform: uppercase;
+    }
+
+    .noscript {
+      width: calc(100% - var(--s4) - var(--s4));
+      max-width: 920px;
+      margin: var(--s4) auto 0;
+      padding: var(--s4);
+      border: 1px solid var(--rule);
+      background: var(--panel);
+      color: var(--ink);
+      font-size: 1rem;
+      line-height: 1.6;
+    }
+
+    .noscript a {
+      color: var(--ink);
+      text-underline-offset: 4px;
+    }
+
+    main {
+      width: 100%;
+      max-width: 920px;
+      margin: 0 auto;
+      flex: 1 0 auto;
+      padding: var(--s5) max(var(--s4), env(safe-area-inset-right)) var(--s7) max(var(--s4), env(safe-area-inset-left));
+      overflow-x: clip;
+    }
+
+    .slide {
+      min-width: 0;
+      border: 1px solid var(--rule);
+      background: var(--panel);
+    }
+
+    .slide:focus {
+      outline: none;
+    }
+
+    .slide[data-dir="next"] {
+      animation: slide-enter-next var(--dur-slide) var(--ease) both;
+    }
+
+    .slide[data-dir="prev"] {
+      animation: slide-enter-prev var(--dur-slide) var(--ease) both;
+    }
+
+    @keyframes slide-enter-next {
+      from {
+        opacity: 0;
+        transform: translateX(16px);
+      }
+      to {
+        opacity: 1;
+        transform: translateX(0);
+      }
+    }
+
+    @keyframes slide-enter-prev {
+      from {
+        opacity: 0;
+        transform: translateX(-16px);
+      }
+      to {
+        opacity: 1;
+        transform: translateX(0);
+      }
+    }
+
+    .slide[data-enter] .rv,
+    .slide[data-enter] .rv-pop,
+    .slide[data-enter] .rv-x,
+    .slide[data-enter] .rv-y,
+    .slide[data-enter] .rv-wipe {
+      animation-duration: var(--dur-reveal);
+      animation-timing-function: var(--ease);
+      animation-fill-mode: both;
+      animation-delay: calc(var(--i, 0) * var(--stagger));
+    }
+
+    .slide[data-enter][data-dir] .rv,
+    .slide[data-enter][data-dir] .rv-pop,
+    .slide[data-enter][data-dir] .rv-x,
+    .slide[data-enter][data-dir] .rv-y,
+    .slide[data-enter][data-dir] .rv-wipe {
+      animation-delay: calc(var(--i, 0) * var(--stagger) + 80ms);
+    }
+
+    .slide[data-enter] .rv {
+      animation-name: rv;
+    }
+
+    .slide[data-enter] .rv-pop {
+      animation-name: rv-pop;
+    }
+
+    .slide[data-enter] .rv-x {
+      animation-name: rv-x;
+    }
+
+    .slide[data-enter] .rv-y {
+      animation-name: rv-y;
+    }
+
+    .slide[data-enter] .rv-wipe {
+      animation-name: rv-wipe;
+    }
+
+    .rv-x {
+      transform-origin: left;
+    }
+
+    .rv-y {
+      transform-origin: top;
+    }
+
+    .rv-wipe {
+      clip-path: inset(0);
+    }
+
+    .slide[data-enter] .rv-x,
+    .slide[data-enter] .rv-y {
+      animation-duration: var(--dur-draw);
+    }
+
+    .slide[data-enter] .rv-wipe {
+      animation-duration: 260ms;
+    }
+
+    @keyframes rv {
+      from {
+        opacity: 0;
+        transform: translateY(12px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    @keyframes rv-pop {
+      from {
+        opacity: 0;
+        transform: scale(0.96);
+      }
+      to {
+        opacity: 1;
+        transform: scale(1);
+      }
+    }
+
+    @keyframes rv-x {
+      from {
+        transform: scaleX(0);
+      }
+      to {
+        transform: scaleX(1);
+      }
+    }
+
+    @keyframes rv-y {
+      from {
+        transform: scaleY(0);
+      }
+      to {
+        transform: scaleY(1);
+      }
+    }
+
+    @keyframes rv-wipe {
+      from {
+        clip-path: inset(0 100% 0 0);
+      }
+      to {
+        clip-path: inset(0);
+      }
+    }
+
+    @keyframes rv-wipe-out {
+      from {
+        clip-path: inset(0);
+      }
+      to {
+        clip-path: inset(0 0 100% 0);
+      }
+    }
+
+    .rv-live {
+      animation-name: rv;
+      animation-duration: var(--dur-reveal);
+      animation-timing-function: var(--ease);
+      animation-fill-mode: both;
+      animation-delay: calc(var(--i, 0) * var(--stagger));
+    }
+
+    .rv-live.rv-pop {
+      animation-name: rv-pop;
+    }
+
+    .rv-live.rv-wipe {
+      animation-name: rv-wipe;
+      animation-duration: 260ms;
+    }
+
+    .rv-wipe-out {
+      clip-path: inset(0);
+      animation: rv-wipe-out 260ms var(--ease) both;
+    }
+
+    .slide[data-enter][data-dir] .rv-live {
+      animation-delay: calc(var(--i, 0) * var(--stagger));
+    }
+
+    .slide[data-enter][data-dir] .rv-live.rv-pop,
+    .slide[data-enter][data-dir] .rv-live.rv-wipe {
+      animation-delay: calc(var(--i, 0) * var(--stagger));
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    .hero-line {
+      display: block;
+    }
+
+    .slide-body {
+      padding: var(--s5);
+    }
+
+    .slide-foot {
+      padding: 0 var(--s5) var(--s5);
+    }
+
+    .slide-footer {
+      max-width: 62ch;
+      margin: 0;
+      padding-top: var(--s4);
+      border-top: 1px solid var(--rule);
+      color: var(--muted);
+      font-size: 0.8125rem;
+      line-height: 1.5;
+    }
+
+    .sub {
+      margin-top: var(--s4);
+      color: var(--muted);
+      font-size: 1rem;
+      line-height: 1.6;
+    }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--s3) var(--s4);
+      margin-top: var(--s5);
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 44px;
+      max-width: 100%;
+      padding: 0 var(--s4);
+      border: 1px solid var(--rule);
+      font-family: var(--mono);
+      font-size: 0.75rem;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      line-height: 1.2;
+      text-align: center;
+      text-decoration: none;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: transform 120ms var(--ease);
+    }
+
+    .btn:active {
+      transform: scale(0.97);
+    }
+
+    .btn-primary {
+      background: var(--wasp);
+      color: var(--bg);
+      border: 0;
+    }
+
+    .btn-secondary {
+      background: var(--inset);
+      color: var(--ink);
+      border: 1px solid var(--rule);
+    }
+
+    .btn-sentence {
+      letter-spacing: 0.02em;
+      text-transform: none;
+    }
+
+    .text-button {
+      min-height: 44px;
+      padding: 0 var(--s2);
+      border: 0;
+      background: none;
+      color: var(--ink);
+      font-family: var(--mono);
+      font-size: 0.75rem;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+      line-height: 1.2;
+      text-decoration: underline;
+      text-underline-offset: 4px;
+      cursor: pointer;
+      transition: transform 120ms var(--ease);
+    }
+
+    .text-button[hidden] {
+      display: none;
+    }
+
+    .text-button:active {
+      transform: scale(0.97);
+    }
+
+    @media (hover: hover) {
+      .btn-primary:hover {
+        background: var(--ink);
+      }
+
+      .btn-secondary:hover {
+        background: var(--panel);
+      }
+    }
+
+    .trace-strip {
+      border-top: 1px solid var(--rule);
+      background: var(--panel);
+    }
+
+    .trace-row {
+      position: relative;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--s2) var(--s3);
+      padding: var(--s3) var(--s4);
+    }
+
+    .trace-row + .trace-row {
+      border-top: 1px solid var(--rule);
+    }
+
+    .trace-row.trace-row-2 {
+      border: 2px solid var(--wasp);
+      padding-left: var(--s5);
+    }
+
+    .trace-stripe {
+      position: absolute;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      width: 6px;
+      background-image: repeating-linear-gradient(
+        45deg,
+        var(--wasp) 0 6px,
+        var(--bg) 6px 12px
+      );
+    }
+
+    .trace-name,
+    .trace-tag,
+    .trace-time {
+      font-family: var(--mono);
+      font-size: 0.75rem;
+      font-weight: 500;
+      line-height: 1.5;
+    }
+
+    .trace-name {
+      color: var(--ink);
+      letter-spacing: 0.02em;
+      overflow-wrap: anywhere;
+    }
+
+    .trace-tag {
+      color: var(--muted);
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+
+    .trace-check {
+      color: var(--ink);
+      font-family: var(--mono);
+      font-size: 0.75rem;
+      line-height: 1.5;
+    }
+
+    .trace-time {
+      margin-left: auto;
+      color: var(--muted);
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .trace-row-2 .trace-time {
+      color: var(--ink);
+    }
+
+    .ledger {
+      position: relative;
+      margin-top: var(--s5);
+    }
+
+    .ledger-head {
+      display: none;
+    }
+
+    .ledger-row {
+      position: relative;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--s4);
+      padding: var(--s4) 0;
+    }
+
+    .ledger-line {
+      position: absolute;
+      left: 0;
+      right: 0;
+      height: 1px;
+      background: var(--rule);
+    }
+
+    .ledger-line-top {
+      top: 0;
+    }
+
+    .ledger-cell {
+      min-width: 0;
+    }
+
+    .ledger-cell p {
+      line-height: 1.6;
+    }
+
+    .ledger-label {
+      display: block;
+      margin-bottom: var(--s2);
+      color: var(--muted);
+      font-family: var(--mono);
+      font-size: 0.75rem;
+      font-weight: 500;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+
+    .ledger-fix {
+      position: relative;
+      padding-left: var(--s4);
+    }
+
+    .ledger-fix-line {
+      position: absolute;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      width: 2px;
+      background: var(--rule-strong);
+    }
+
+    .closing-line {
+      margin-top: var(--s5);
+      color: var(--ink);
+      font-size: 1.125rem;
+      line-height: 1.6;
+      max-width: 62ch;
+    }
+
+    .path-wrap {
+      position: relative;
+      margin-top: var(--s5);
+    }
+
+    .path {
+      position: relative;
+      list-style: none;
+      margin-top: 0;
+      padding: 0;
+    }
+
+    .path-rail {
+      position: absolute;
+      left: var(--s3);
+      top: 0;
+      bottom: 0;
+      width: 1px;
+      background: var(--rule);
+    }
+
+    .path-stage {
+      position: relative;
+      padding-left: var(--s6);
+      padding-bottom: var(--s5);
+    }
+
+    .path-stage:last-child {
+      padding-bottom: 0;
+    }
+
+    .stage-num {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: var(--s5);
+      background: var(--panel);
+      color: var(--muted);
+      font-family: var(--mono);
+      font-size: 0.75rem;
+      font-weight: 500;
+      line-height: 1.5;
+      letter-spacing: 0.06em;
+      text-align: center;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .stage-text {
+      color: var(--ink);
+      line-height: 1.6;
+      max-width: 62ch;
+    }
+
+    .stage-name {
+      color: var(--ink);
+      font-family: var(--mono);
+      font-size: 0.75rem;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+
+    .path-stage.is-muted .stage-text,
+    .path-stage.is-muted .stage-name {
+      color: var(--muted);
+    }
+
+    .gate {
+      position: relative;
+      padding: var(--s4) 0;
+    }
+
+    .gate-rule {
+      position: absolute;
+      left: 0;
+      right: 0;
+      height: 1px;
+      background: var(--ink);
+    }
+
+    .gate-rule-top {
+      top: 0;
+    }
+
+    .gate-rule-bottom {
+      bottom: 0;
+    }
+
+    .tier-lines {
+      display: grid;
+      gap: var(--s3);
+      margin-top: var(--s3);
+    }
+
+    .tier-line {
+      display: grid;
+      grid-template-columns: 8px minmax(0, 1fr);
+      column-gap: var(--s3);
+      align-items: start;
+    }
+
+    .tier-marker {
+      width: 8px;
+      height: 8px;
+      margin-top: var(--s1);
+    }
+
+    .tier-line.is-stop .tier-marker {
+      background: var(--wasp);
+    }
+
+    .tier-copy {
+      display: flex;
+      min-width: 0;
+      flex-direction: column;
+      gap: var(--s1);
+    }
+
+    .tier-status {
+      color: var(--ink);
+      font-family: var(--mono);
+      font-size: 0.75rem;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      line-height: 1.5;
+      text-transform: uppercase;
+    }
+
+    .tier-tools {
+      color: var(--muted);
+      font-family: var(--mono);
+      font-size: 0.75rem;
+      font-weight: 400;
+      letter-spacing: 0;
+      line-height: 1.5;
+      overflow-wrap: anywhere;
+    }
+
+    .rule-note {
+      margin-top: var(--s5);
+      color: var(--ink);
+      font-size: 0.8125rem;
+      line-height: 1.5;
+      max-width: 62ch;
+    }
+
+    .placeholder-line {
+      margin-top: var(--s4);
+      color: var(--muted);
+      font-size: 0.8125rem;
+      line-height: 1.5;
+    }
+
+    .scenario-picker {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--s2);
+      margin-top: var(--s5);
+    }
+
+    .scenario-tab {
+      min-height: 44px;
+      max-width: 100%;
+      padding: 0 var(--s4);
+      border: 1px solid var(--rule);
+      background: var(--panel);
+      color: var(--muted);
+      font-family: var(--mono);
+      font-size: 0.75rem;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+      line-height: 1.2;
+      text-align: left;
+      text-transform: none;
+      cursor: pointer;
+      transition: transform 120ms var(--ease);
+    }
+
+    .scenario-tab[aria-pressed="true"] {
+      border-color: var(--ink);
+      color: var(--ink);
+    }
+
+    .scenario-tab:active {
+      transform: scale(0.97);
+    }
+
+    .request-panel {
+      margin-top: var(--s4);
+      padding: var(--s4);
+      border: 1px solid var(--rule);
+      background: var(--panel);
+      color: var(--ink);
+      font-family: var(--sans);
+      font-size: 1rem;
+      line-height: 1.6;
+    }
+
+    .demo-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--s3) var(--s4);
+      margin-top: var(--s4);
+    }
+
+    .turn-log {
+      list-style: none;
+      margin-top: var(--s5);
+      padding: 0;
+      border-top: 1px solid var(--rule);
+    }
+
+    .turn-row {
+      padding: var(--s4);
+    }
+
+    .turn-row + .turn-row {
+      border-top: 1px solid var(--rule);
+    }
+
+    .turn-row.kind-permission {
+      border-left: 2px solid var(--ink);
+      padding-left: var(--s4);
+    }
+
+    .turn-row.is-halted {
+      position: relative;
+      border: 2px solid var(--wasp);
+      padding-left: var(--s5);
+    }
+
+    .turn-stripe {
+      position: absolute;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      width: 6px;
+      pointer-events: none;
+      background-image: repeating-linear-gradient(
+        45deg,
+        var(--wasp) 0 6px,
+        var(--bg) 6px 12px
+      );
+    }
+
+    .turn-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--s2) var(--s3);
+    }
+
+    .turn-kind,
+    .turn-tool,
+    .turn-tier,
+    .turn-time {
+      font-family: var(--mono);
+      font-size: 0.75rem;
+      line-height: 1.5;
+    }
+
+    .turn-kind {
+      color: var(--muted);
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+
+    .turn-tool {
+      min-width: 0;
+      color: var(--ink);
+      letter-spacing: 0.02em;
+      overflow-wrap: anywhere;
+    }
+
+    .turn-tier {
+      padding: 0 var(--s2);
+      border: 1px solid var(--rule);
+      color: var(--muted);
+      letter-spacing: 0.06em;
+      white-space: nowrap;
+      text-transform: uppercase;
+    }
+
+    .turn-time {
+      margin-left: auto;
+      color: var(--muted);
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .turn-summary {
+      margin-top: var(--s2);
+      color: var(--muted);
+      font-size: 0.8125rem;
+      line-height: 1.5;
+    }
+
+    .trace-summary {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      gap: var(--s2) var(--s4);
+      margin-top: var(--s5);
+      padding: var(--s3) var(--s4);
+      border: 1px solid var(--rule);
+      background: var(--panel);
+    }
+
+    .trace-summary-count,
+    .trace-summary-time,
+    .trace-summary-outcome {
+      font-family: var(--mono);
+      font-size: 0.75rem;
+      line-height: 1.5;
+    }
+
+    .trace-summary-count,
+    .trace-summary-time {
+      color: var(--muted);
+    }
+
+    .trace-summary-outcome {
+      margin-left: auto;
+      color: var(--ink);
+      letter-spacing: 0.02em;
+    }
+
+    .trace-list {
+      list-style: none;
+      margin: var(--s4) 0 0;
+      padding: 0;
+    }
+
+    .trace-row {
+      position: relative;
+      border: 1px solid var(--rule);
+      background: var(--panel);
+    }
+
+    .trace-row + .trace-row {
+      margin-top: -1px;
+    }
+
+    .trace-row.is-permission {
+      border-left: 2px solid var(--ink);
+    }
+
+    .trace-row.is-pending {
+      border: 2px solid var(--wasp);
+    }
+
+    .trace-toggle {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--s2) var(--s3);
+      width: 100%;
+      min-height: 48px;
+      padding: var(--s3) var(--s4);
+      border: 0;
+      background: transparent;
+      color: var(--ink);
+      text-align: left;
+    }
+
+    .trace-row.is-pending .trace-toggle {
+      padding-left: calc(var(--s4) + 6px);
+    }
+
+    .trace-kind,
+    .trace-name,
+    .trace-time {
+      font-family: var(--mono);
+      font-size: 0.75rem;
+      line-height: 1.5;
+    }
+
+    .trace-kind {
+      color: var(--muted);
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+
+    .trace-name {
+      min-width: 0;
+      color: var(--ink);
+      letter-spacing: 0.02em;
+      overflow-wrap: anywhere;
+    }
+
+    .trace-time {
+      margin-left: auto;
+      color: var(--muted);
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .trace-chevron {
+      width: 8px;
+      height: 8px;
+      flex: 0 0 auto;
+      border-right: 1px solid var(--muted);
+      border-bottom: 1px solid var(--muted);
+      transform: rotate(45deg);
+      transition: transform 160ms var(--ease);
+    }
+
+    .trace-toggle[aria-expanded="true"] .trace-chevron {
+      transform: rotate(225deg);
+    }
+
+    .trace-panel {
+      padding: 0 var(--s4) var(--s4);
+      border-top: 1px solid var(--rule);
+    }
+
+    .trace-panel[hidden] {
+      display: none;
+    }
+
+    .trace-panel.is-opening {
+      animation: fade-in 160ms var(--ease) both;
+    }
+
+    .trace-block + .trace-block {
+      margin-top: var(--s4);
+    }
+
+    .trace-block-label {
+      display: block;
+      margin-bottom: var(--s2);
+      color: var(--muted);
+      font-family: var(--mono);
+      font-size: 0.75rem;
+      font-weight: 500;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+
+    .trace-pre {
+      margin: 0;
+      padding: var(--s3);
+      border: 1px solid var(--rule);
+      background: var(--inset);
+      color: var(--ink);
+      font-family: var(--mono);
+      font-size: 0.75rem;
+      line-height: 1.5;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+      max-height: 240px;
+      overflow-y: auto;
+    }
+
+    .trace-note {
+      margin-top: var(--s4);
+      color: var(--muted);
+      font-size: 0.8125rem;
+      line-height: 1.5;
+    }
+
+    @keyframes fade-in {
+      from {
+        opacity: 0;
+      }
+      to {
+        opacity: 1;
+      }
+    }
+
+    .kb-results {
+      display: grid;
+      gap: var(--s2);
+      margin-top: var(--s3);
+      padding: 0;
+      list-style: none;
+    }
+
+    .kb-result {
+      display: flex;
+      align-items: center;
+      gap: var(--s2);
+      min-width: 0;
+    }
+
+    .match-dot {
+      width: 12px;
+      height: 12px;
+      flex: 0 0 auto;
+      border: 2px solid var(--muted);
+      background: none;
+    }
+
+    .match-dot.is-solid {
+      border-color: var(--ink);
+      background: var(--ink);
+    }
+
+    .kb-title {
+      color: var(--ink);
+      font-family: var(--mono);
+      font-size: 0.75rem;
+      line-height: 1.5;
+      overflow-wrap: anywhere;
+    }
+
+    .kb-note {
+      margin-top: var(--s2);
+      color: var(--muted);
+      font-family: var(--mono);
+      font-size: 0.75rem;
+      line-height: 1.5;
+    }
+
+    .final-block {
+      margin-top: var(--s5);
+      padding: var(--s4);
+      border: 1px solid var(--rule);
+      background: var(--panel);
+      color: var(--ink);
+      line-height: 1.6;
+    }
+
+    .complete-area {
+      margin-top: var(--s5);
+    }
+
+    .complete-hint {
+      margin-top: var(--s3);
+      color: var(--muted);
+      font-size: 0.8125rem;
+      line-height: 1.5;
+    }
+
+    .approval-card {
+      position: relative;
+      margin-top: var(--s5);
+      padding: var(--s5);
+      border: 1px solid var(--rule);
+      background: var(--panel);
+    }
+
+    .approval-card[data-status="pending"] {
+      border: 2px solid var(--wasp);
+    }
+
+    .approval-stripe {
+      position: absolute;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      width: 6px;
+      pointer-events: none;
+      background-image: repeating-linear-gradient(
+        45deg,
+        var(--wasp) 0 6px,
+        var(--bg) 6px 12px
+      );
+    }
+
+    .approval-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--s2) var(--s3);
+      padding-bottom: var(--s3);
+      border-bottom: 1px solid var(--rule);
+    }
+
+    .approval-tag {
+      color: var(--ink);
+      font-family: var(--mono);
+      font-size: 0.75rem;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      line-height: 1.5;
+      text-transform: uppercase;
+    }
+
+    .approval-tool {
+      color: var(--muted);
+      font-family: var(--mono);
+      font-size: 0.75rem;
+      line-height: 1.5;
+      overflow-wrap: anywhere;
+    }
+
+    .approval-recipients {
+      margin-top: var(--s4);
+    }
+
+    .approval-label-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      gap: var(--s2);
+    }
+
+    .approval-label {
+      color: var(--muted);
+      font-family: var(--mono);
+      font-size: 0.75rem;
+      letter-spacing: 0.02em;
+      line-height: 1.5;
+    }
+
+    .approval-count {
+      color: var(--muted);
+      font-family: var(--mono);
+      font-size: 0.75rem;
+      line-height: 1.5;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .recipient-list {
+      display: grid;
+      gap: var(--s2);
+      margin: var(--s2) 0 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    .recipient-item {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      gap: 0 var(--s2);
+    }
+
+    .recipient-name {
+      color: var(--ink);
+    }
+
+    .recipient-email {
+      min-width: 0;
+      color: var(--muted);
+      font-family: var(--mono);
+      font-size: 0.75rem;
+      line-height: 1.5;
+      overflow-wrap: anywhere;
+    }
+
+    .approval-note {
+      margin-top: var(--s2);
+      color: var(--muted);
+      font-size: 0.8125rem;
+      line-height: 1.5;
+    }
+
+    .approval-content {
+      margin-top: var(--s4);
+    }
+
+    .approval-read,
+    .approval-edit {
+      display: grid;
+      gap: var(--s4);
+    }
+
+    .approval-read-block,
+    .approval-field {
+      display: grid;
+      gap: var(--s2);
+      min-width: 0;
+    }
+
+    .approval-field-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: var(--s2);
+    }
+
+    .approval-subject-text,
+    .approval-body-text {
+      color: var(--ink);
+      line-height: 1.6;
+      overflow-wrap: anywhere;
+    }
+
+    .approval-body-text {
+      white-space: pre-wrap;
+    }
+
+    .approval-counter {
+      color: var(--muted);
+      font-family: var(--mono);
+      font-size: 0.75rem;
+      line-height: 1.5;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .approval-input,
+    .approval-textarea {
+      width: 100%;
+      min-width: 0;
+      padding: var(--s3);
+      border: 1px solid var(--rule);
+      border-radius: 0;
+      background: var(--inset);
+      color: var(--ink);
+      font-family: var(--sans);
+      font-size: 1rem;
+      line-height: 1.6;
+    }
+
+    .approval-textarea {
+      resize: vertical;
+    }
+
+    .approval-actions {
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+      gap: var(--s2);
+      margin-top: var(--s5);
+    }
+
+    .approval-actions .btn {
+      width: 100%;
+      min-height: 48px;
+    }
+
+    .approval-text-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--s1) var(--s4);
+    }
+
+    .approval-text-actions .text-button {
+      padding-left: 0;
+    }
+
+    .approval-outcome {
+      margin-top: var(--s5);
+      padding: var(--s4);
+      border: 1px solid var(--rule);
+      background: var(--inset);
+      color: var(--ink);
+      line-height: 1.6;
+    }
+
+    .approval-outcome[hidden] {
+      display: none;
+    }
+
+    .approval-footnote {
+      margin-top: var(--s4);
+      color: var(--muted);
+      font-size: 0.8125rem;
+      line-height: 1.5;
+      max-width: 62ch;
+    }
+
+    @media (min-width: 480px) {
+      .approval-actions {
+        flex-direction: row;
+        flex-wrap: wrap;
+        align-items: center;
+      }
+
+      .approval-actions .btn {
+        width: auto;
+      }
+    }
+
+    @media (hover: hover) {
+      .scenario-tab:hover {
+        background: var(--inset);
+      }
+
+      .text-button:hover {
+        color: var(--muted);
+      }
+    }
+
+    .lead {
+      color: var(--ink);
+      font-size: 1.125rem;
+      line-height: 1.6;
+      max-width: 62ch;
+    }
+
+    .lead .num {
+      font-family: var(--mono);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .limits-title {
+      margin-top: var(--s5);
+    }
+
+    .limits-list {
+      margin-top: var(--s3);
+      padding-left: var(--s5);
+      color: var(--ink);
+      line-height: 1.6;
+      max-width: 62ch;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .limits-list li + li {
+      margin-top: var(--s2);
+    }
+
+    .limits-list li::marker {
+      color: var(--dim);
+    }
+
+    .bio {
+      margin-top: var(--s5);
+      color: var(--ink);
+      line-height: 1.6;
+      max-width: 62ch;
+    }
+
+    .slide-nav {
+      position: sticky;
+      bottom: 0;
+      z-index: 10;
+      width: 100%;
+      border-top: 1px solid var(--rule);
+      background: var(--bg);
+      padding: var(--s2) max(var(--s2), env(safe-area-inset-right)) calc(var(--s2) + env(safe-area-inset-bottom)) max(var(--s2), env(safe-area-inset-left));
+    }
+
+    .nav-inner {
+      width: 100%;
+      max-width: 920px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      grid-template-areas:
+        "dots dots"
+        "back next";
+      align-items: center;
+      justify-items: stretch;
+      gap: var(--s2) var(--s3);
+    }
+
+    .nav-btn {
+      min-width: 44px;
+      min-height: 44px;
+      padding: 0 var(--s4);
+      border: 1px solid var(--rule);
+      background: var(--panel);
+      color: var(--ink);
+      font-family: var(--mono);
+      font-size: 0.75rem;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      line-height: 1.2;
+      text-transform: uppercase;
+      transition: transform 120ms var(--ease);
+    }
+
+    .nav-btn:active:not(:disabled),
+    .dot:active {
+      transform: scale(0.97);
+    }
+
+    #nav-back {
+      grid-area: back;
+      justify-self: start;
+    }
+
+    #nav-next {
+      grid-area: next;
+      justify-self: end;
+    }
+
+    .dots {
+      grid-area: dots;
+      justify-self: center;
+      display: flex;
+      align-items: center;
+      gap: 0;
+    }
+
+    .dot {
+      width: 44px;
+      height: 44px;
+      min-width: 44px;
+      min-height: 44px;
+      padding: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border: 0;
+      background: none;
+      transition: transform 120ms var(--ease);
+    }
+
+    .dot-mark {
+      display: block;
+      width: 12px;
+      height: 12px;
+      border: 1px solid var(--rule);
+      background: none;
+    }
+
+    .dot.is-active .dot-mark {
+      border-color: var(--ink);
+      background: var(--ink);
+    }
+
+    @media (hover: hover) {
+      .nav-btn:hover:not(:disabled) {
+        background: var(--rule);
+      }
+
+      .dot:hover .dot-mark {
+        background: var(--rule-strong);
+      }
+
+      .dot.is-active:hover .dot-mark {
+        background: var(--ink);
+      }
+    }
+
+    @media (min-width: 540px) {
+      .nav-inner {
+        grid-template-columns: auto 1fr auto;
+        grid-template-areas: "back dots next";
+        gap: var(--s3);
+      }
+    }
+
+    @media (min-width: 720px) {
+      .slide-body {
+        padding: var(--s7);
+      }
+
+      .slide-foot {
+        padding: 0 var(--s7) var(--s7);
+      }
+
+      .ledger-head {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        gap: var(--s5);
+        padding: var(--s3) 0;
+        border-bottom: 1px solid var(--rule);
+        color: var(--muted);
+        font-family: var(--mono);
+        font-size: 0.75rem;
+        font-weight: 500;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+      }
+
+      .ledger-row {
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        gap: var(--s5);
+      }
+
+      .ledger-label {
+        display: none;
+      }
+
+      .ledger-fix {
+        border-left: 0;
+        padding-left: 0;
+      }
+
+      .ledger-fix-line {
+        display: none;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *,
+      *::before,
+      *::after {
+        animation: none !important;
+        transition: none !important;
+        scroll-behavior: auto !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="site-header">
+    <p class="brand">Warrant</p>
+    <p class="header-title" id="header-slide-title">Start</p>
+  </header>
+
+  <noscript>
+    <p class="noscript">This walkthrough needs JavaScript. The code is at <a href="https://github.com/JonOnTheHub/ai-ops-assistant">github.com/JonOnTheHub/ai-ops-assistant</a>.</p>
+  </noscript>
+
+  <main id="slide-root"></main>
+
+  <nav class="slide-nav" aria-label="Slide navigation">
+    <div class="nav-inner">
+      <button type="button" class="nav-btn" id="nav-back" aria-label="Back">Back</button>
+      <div class="dots" role="group" aria-label="Slides">
+        <button type="button" class="dot" data-dot="0" aria-label="Slide 1: Start"><span class="dot-mark"></span></button>
+        <button type="button" class="dot" data-dot="1" aria-label="Slide 2: Real failures"><span class="dot-mark"></span></button>
+        <button type="button" class="dot" data-dot="2" aria-label="Slide 3: The rule"><span class="dot-mark"></span></button>
+        <button type="button" class="dot" data-dot="3" aria-label="Slide 4: Watch it work"><span class="dot-mark"></span></button>
+        <button type="button" class="dot" data-dot="4" aria-label="Slide 5: You approve"><span class="dot-mark"></span></button>
+        <button type="button" class="dot" data-dot="5" aria-label="Slide 6: The trace"><span class="dot-mark"></span></button>
+        <button type="button" class="dot" data-dot="6" aria-label="Slide 7: Proof"><span class="dot-mark"></span></button>
+      </div>
+      <button type="button" class="nav-btn" id="nav-next" aria-label="Next">Next</button>
+    </div>
+  </nav>
+
+  <script>
+    const titles = [
+      "Start",
+      "Real failures",
+      "The rule",
+      "Watch it work",
+      "You approve",
+      "The trace",
+      "Proof"
+    ];
+
+    const BROADCAST_DRAFT = {
+      subject: "Updated Policy: Mandatory Nitrile Gloves",
+      body: "Hi Team,\n\nPlease note that, effective immediately, the use of nitrile gloves is now mandatory for all catering activities. This update aligns with our enhanced safety standards and client expectations.\n\nKindly ensure you have the required stock and incorporate this into your daily prep routine. If you have any questions or need additional supplies, let us know.\n\nThank you for your prompt attention to this important change.\n\nBest regards,\nThe Solmara Studio Team",
+      recipients: [
+        { name: "Steven Ulich", email: "steven.ulich@solmarastudio.com", role: "Catering" },
+        { name: "Amina Bello", email: "amina.bello@solmarastudio.com", role: "Catering" },
+        { name: "Chidi Okonkwo", email: "chidi.okonkwo@solmarastudio.com", role: "Catering" },
+        { name: "Yetunde Alabi", email: "yetunde.alabi@solmarastudio.com", role: "Catering" }
+      ]
+    };
+
+    const approval = {
+      status: "pending",
+      editing: false,
+      saved: false,
+      subject: BROADCAST_DRAFT.subject,
+      body: BROADCAST_DRAFT.body,
+      original: {
+        subject: BROADCAST_DRAFT.subject,
+        body: BROADCAST_DRAFT.body
+      },
+      edited: false,
+      decision: null
+    };
+
+    const BROADCAST_AUDIENCE = {
+      targetType: "employees",
+      includeRoles: ["Catering"],
+      excludeNames: null,
+      query: null
+    };
+
+    const TASK_ARGS = {
+      title: "Reorder nitrile gloves",
+      description: "Reorder nitrile gloves for the catering team.",
+      customer_name: null
+    };
+
+    const TASK_RESULT_ROW = {
+      title: TASK_ARGS.title,
+      description: TASK_ARGS.description,
+      related_customer_id: null,
+      status: "open"
+    };
+
+    const TASK_FINAL_TEXT = "Done. I added a task to reorder nitrile gloves for the catering team.";
+
+    const KB_QUERY = "pension policy for staff";
+
+    const KB_RESULTS = [
+      {
+        id: "onboarding-policy",
+        content: "Onboarding new clients requires a signed NDA, completed intake form, and a 50% deposit before work begins. The typical onboarding window is 5–7 business days.",
+        source: "onboarding-policy",
+        confidence: "weak",
+        foundBy: "both"
+      },
+      {
+        id: "retainer-policy",
+        content: "Our standard retainer agreement covers 3 months of AI integration support, weekly check-ins, and up to 20 hours of implementation work per month. Pricing starts at ₦450,000/month for SMEs.",
+        source: "retainer-policy",
+        confidence: "weak",
+        foundBy: "both"
+      },
+      {
+        id: "vendor-management-policy",
+        content: "Preferred-vendor status is reviewed quarterly against three criteria: a minimum of 3 completed engagements with Solmara, an average performance score of 4.0 or higher across those engagements, and no unresolved disputes in the trailing 6 months.",
+        source: "vendor-management-policy",
+        confidence: "weak",
+        foundBy: "fulltext"
+      }
+    ];
+
+    const KB_LOW_CONFIDENCE_NOTE = "The closest matches are weak: the best similarity is 0.19, under the 0.30 floor. They probably don't answer the question. Use one only if it clearly does; otherwise say the knowledge base doesn't appear to cover it.";
+
+    const KB_FINAL_TEXT = "The knowledge base doesn't cover a pension policy. The closest documents are about onboarding, retainers and vendor management, and none of them mention pensions. I can't answer this without guessing, so I won't.";
+
+    const SCENARIOS = [
+      {
+        id: "broadcast",
+        tab: "Broadcast to catering",
+        request: "Send a broadcast to the Catering team about the updated policy, mandatory nitrile gloves",
+        draft: BROADCAST_DRAFT,
+        steps: [
+          {
+            kind: "plan",
+            tool: "resolveAudience",
+            tier: null,
+            ms: 12151,
+            summary: "Decides to look up who is on the Catering team.",
+            input: { targetType: "employees", includeRoles: ["Catering"] },
+            output: BROADCAST_AUDIENCE
+          },
+          {
+            kind: "permission",
+            tool: "resolveAudience",
+            tier: "AUTO",
+            ms: 0,
+            summary: "Read-only, so it is allowed to run.",
+            input: BROADCAST_AUDIENCE,
+            output: { allowed: true }
+          },
+          {
+            kind: "tool",
+            tool: "resolveAudience",
+            tier: "AUTO",
+            ms: 458,
+            summary: "Found 4 people in Catering.",
+            input: BROADCAST_AUDIENCE,
+            output: {
+              success: true,
+              data: {
+                recipients: BROADCAST_DRAFT.recipients,
+                count: BROADCAST_DRAFT.recipients.length
+              }
+            }
+          },
+          {
+            kind: "plan",
+            tool: "sendBroadcast",
+            tier: null,
+            ms: 3991,
+            summary: "Drafts the broadcast for those 4 people.",
+            input: { recipients: BROADCAST_DRAFT.recipients },
+            output: BROADCAST_DRAFT
+          },
+          {
+            kind: "permission",
+            tool: "sendBroadcast",
+            tier: "NEEDS APPROVAL",
+            ms: 0,
+            summary: "This sends email to people, so a person has to approve it.",
+            input: BROADCAST_DRAFT,
+            output: { allowed: false }
+          },
+          {
+            kind: "tool",
+            tool: "sendBroadcast",
+            tier: "NEEDS APPROVAL",
+            ms: 0,
+            summary: "Not sent. Waiting for approval.",
+            input: BROADCAST_DRAFT,
+            output: { halted: true, reason: "pending_approval" }
+          }
+        ]
+      },
+      {
+        id: "task",
+        tab: "Add a task",
+        request: "Add a task to reorder nitrile gloves for the catering team",
+        finalText: TASK_FINAL_TEXT,
+        steps: [
+          {
+            kind: "plan",
+            tool: "createTask",
+            tier: null,
+            ms: 4207,
+            summary: "Decides to create a task.",
+            input: { title: TASK_ARGS.title },
+            output: TASK_ARGS
+          },
+          {
+            kind: "permission",
+            tool: "createTask",
+            tier: "LOG AND RUN",
+            ms: 0,
+            summary: "Internal change. It runs, and it is flagged in the trace.",
+            input: TASK_ARGS,
+            output: { allowed: true }
+          },
+          {
+            kind: "tool",
+            tool: "createTask",
+            tier: "LOG AND RUN",
+            ms: 318,
+            summary: "Task created: reorder nitrile gloves for the catering team.",
+            input: TASK_ARGS,
+            output: {
+              success: true,
+              data: { task: TASK_RESULT_ROW }
+            }
+          },
+          {
+            kind: "response",
+            tool: null,
+            tier: null,
+            ms: 2144,
+            summary: "Replies with a confirmation.",
+            input: { task: TASK_RESULT_ROW },
+            output: { message: TASK_FINAL_TEXT }
+          }
+        ]
+      },
+      {
+        id: "kb",
+        tab: "Ask about pensions",
+        request: "What's our pension policy for staff?",
+        finalText: KB_FINAL_TEXT,
+        steps: [
+          {
+            kind: "plan",
+            tool: "searchKnowledgeBase",
+            tier: null,
+            ms: 3688,
+            summary: "Decides to search the knowledge base.",
+            input: { query: KB_QUERY },
+            output: { query: KB_QUERY }
+          },
+          {
+            kind: "permission",
+            tool: "searchKnowledgeBase",
+            tier: "AUTO",
+            ms: 0,
+            summary: "Read-only, so it is allowed to run.",
+            input: { query: KB_QUERY },
+            output: { allowed: true }
+          },
+          {
+            kind: "tool",
+            tool: "searchKnowledgeBase",
+            tier: "AUTO",
+            ms: 702,
+            summary: "3 results, all weak matches.",
+            input: { query: KB_QUERY },
+            output: {
+              success: true,
+              data: {
+                results: KB_RESULTS,
+                lowConfidence: true,
+                note: KB_LOW_CONFIDENCE_NOTE
+              }
+            }
+          },
+          {
+            kind: "response",
+            tool: null,
+            tier: null,
+            ms: 2410,
+            summary: "Says the knowledge base doesn't cover it.",
+            input: { results: KB_RESULTS, lowConfidence: true },
+            output: { message: KB_FINAL_TEXT }
+          }
+        ]
+      }
+    ];
+
+    function esc(value) {
+      return String(value).replace(/[&<>"']/g, function (ch) {
+        return {
+          "&": "&amp;",
+          "<": "&lt;",
+          ">": "&gt;",
+          '"': "&quot;",
+          "'": "&#39;"
+        }[ch];
+      });
+    }
+
+    const FOOTER = '<div class="slide-foot"><p class="slide-footer">Illustrative walkthrough. Scenarios and outputs are shaped like Warrant\'s real traces. Nothing on this page calls the live system.</p></div>';
+
+    function wrapSlide(inner) {
+      return '<section class="slide">' + inner + FOOTER + "</section>";
+    }
+
+    const runState = {
+      scenario: 0,
+      playing: false,
+      shown: 0
+    };
+
+    const traceView = { scenario: null, open: {} };
+    let traceBroadcastOpened = false;
+    let tracePickerRerender = false;
+
+    let scenarioTimer = null;
+
+    function currentScenario() {
+      return SCENARIOS[runState.scenario];
+    }
+
+    function prefersReducedMotion() {
+      return typeof window.matchMedia === "function" &&
+        window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    }
+
+    let countTimeouts = [];
+    let countFrames = [];
+
+    function clearCountUps() {
+      countTimeouts.forEach(function (timeout) {
+        clearTimeout(timeout);
+      });
+      countFrames.forEach(function (frame) {
+        cancelAnimationFrame(frame);
+      });
+      countTimeouts = [];
+      countFrames = [];
+    }
+
+    function countUp(el) {
+      const original = el.textContent;
+      const match = /^(\d+)(.*)$/.exec(original);
+      if (!match) {
+        return;
+      }
+      const target = Number(match[1]);
+      const suffix = match[2];
+      const index = parseFloat(el.style.getPropertyValue("--i")) || 0;
+      const slide = el.closest(".slide");
+      const extra = slide && slide.hasAttribute("data-dir") ? 80 : 0;
+      const delay = index * 100 + extra;
+
+      const final = document.createElement("span");
+      final.className = "sr-only";
+      final.textContent = original;
+      const visible = document.createElement("span");
+      visible.setAttribute("aria-hidden", "true");
+      visible.textContent = original;
+
+      el.removeAttribute("aria-label");
+      el.textContent = "";
+      el.append(final, visible);
+
+      if (prefersReducedMotion()) {
+        return;
+      }
+
+      el.style.display = "inline-block";
+      el.style.minWidth = original.length + "ch";
+      visible.textContent = "0" + suffix;
+
+      countTimeouts.push(setTimeout(function () {
+        const started = performance.now();
+        function frame(now) {
+          const progress = Math.min(1, (now - started) / 700);
+          const eased = 1 - Math.pow(1 - progress, 3);
+          if (progress >= 1) {
+            visible.textContent = original;
+            return;
+          }
+          visible.textContent = Math.round(target * eased) + suffix;
+          countFrames.push(requestAnimationFrame(frame));
+        }
+        countFrames.push(requestAnimationFrame(frame));
+      }, delay));
+    }
+
+    function formatMs(ms) {
+      return Number(ms).toLocaleString("en-US") + " ms";
+    }
+
+    let timeFrames = [];
+
+    function clearTimeTicks() {
+      timeFrames.forEach(function (frame) {
+        cancelAnimationFrame(frame);
+      });
+      timeFrames = [];
+    }
+
+    function startTimeTick(el, finalMs) {
+      const finalText = formatMs(finalMs);
+      el.style.minWidth = finalText.length + "ch";
+      el.textContent = "0 ms";
+      const started = performance.now();
+      function frame(now) {
+        const progress = Math.min(1, (now - started) / 450);
+        const eased = 1 - Math.pow(1 - progress, 3);
+        if (progress >= 1) {
+          el.textContent = finalText;
+          return;
+        }
+        el.textContent = formatMs(Math.round(finalMs * eased));
+        timeFrames.push(requestAnimationFrame(frame));
+      }
+      timeFrames.push(requestAnimationFrame(frame));
+    }
+
+    function cancelPlayback() {
+      if (scenarioTimer !== null) {
+        clearTimeout(scenarioTimer);
+        scenarioTimer = null;
+      }
+    }
+
+    function scenarioTabsMarkup() {
+      return SCENARIOS.map(function (scenario, index) {
+        return '<button type="button" class="scenario-tab" data-scenario="' + index + '" aria-pressed="' + (index === runState.scenario ? "true" : "false") + '">' + esc(scenario.tab) + "</button>";
+      }).join("");
+    }
+
+    function scenarioComplete() {
+      return runState.shown >= currentScenario().steps.length;
+    }
+
+    function scenarioControlsMarkup(animateFinal) {
+      const scenario = currentScenario();
+      if (!runState.playing && scenarioComplete()) {
+        if (scenario.id === "broadcast") {
+          return '<a class="btn btn-primary btn-sentence' + (animateFinal ? " rv-live rv-pop" : "") + '"' +
+            (animateFinal ? ' style="--i:2"' : "") + ' href="#5" data-goto="5">Review the draft</a>';
+        }
+        return "";
+      }
+      return '<button type="button" class="btn btn-primary btn-sentence" id="run-scenario"' + (runState.playing ? " disabled" : "") + ">Run it</button>" +
+        '<button type="button" class="text-button" id="skip-scenario"' + (runState.playing ? "" : " hidden") + ">Skip</button>";
+    }
+
+    function scenarioCompleteMarkup(animateFinal) {
+      const scenario = currentScenario();
+      if (runState.playing || !scenarioComplete() || scenario.id === "broadcast") {
+        return "";
+      }
+      return '<div class="complete-area' + (animateFinal ? " rv-live" : "") + '"' +
+        (animateFinal ? ' style="--i:2"' : "") + ">" +
+        '<p class="final-block">' + esc(scenario.finalText) + "</p>" +
+        '<div class="demo-controls">' +
+          '<a class="btn btn-secondary btn-sentence" href="#6" data-goto="6">See this turn\'s trace</a>' +
+        "</div>" +
+        '<p class="complete-hint">Pick the broadcast to see an approval halt.</p>' +
+      "</div>";
+    }
+
+    function stepMarkup(step, scenario, mode) {
+      const live = mode === "playback" || mode === "skip";
+      const classes = ["turn-row", "kind-" + step.kind];
+      if (step.output && step.output.halted) {
+        classes.push("is-halted");
+      }
+      if (live) {
+        classes.push("rv-live");
+      }
+      let html = '<li class="' + classes.join(" ") + '">';
+      if (step.output && step.output.halted) {
+        html += '<span class="turn-stripe' + (live ? " rv-live rv-wipe" : "") + '"' +
+          (live ? ' style="--i:3"' : "") + ' aria-hidden="true"></span>';
+      }
+      html += '<div class="turn-head">' +
+        '<span class="turn-kind">' + esc(step.kind.toUpperCase()) + "</span>";
+      if (step.tool) {
+        html += '<span class="turn-tool">' + esc(step.tool) + "</span>";
+      }
+      if ((step.kind === "permission" || step.kind === "tool") && step.tier) {
+        const tagLive = live && step.kind === "permission";
+        html += '<span class="turn-tier' + (tagLive ? " rv-live rv-pop" : "") + '"' +
+          (tagLive ? ' style="--i:1.2"' : "") + ">" + esc(step.tier) + "</span>";
+      }
+      const tick = mode === "playback" && step.ms > 0;
+      html += '<span class="turn-time"' +
+        (tick ? ' style="min-width:' + formatMs(step.ms).length + 'ch"' : "") + ">" +
+        (tick ? "0 ms" : esc(formatMs(step.ms))) + "</span>" +
+        "</div>" +
+        '<p class="turn-summary">' + esc(step.summary) + "</p>";
+      const results = step.output && step.output.data && Array.isArray(step.output.data.results) ? step.output.data.results : null;
+      if (scenario.id === "kb" && step.kind === "tool" && step.tool === "searchKnowledgeBase" && results) {
+        html += '<ul class="kb-results">';
+        results.forEach(function (result, index) {
+          const solid = result.solid === true || result.confidence === "confident";
+          const title = result.title || result.source || result.id || "";
+          const resultStyle = live && mode === "playback" ? ' style="--i:' + (index * 0.9) + '"' : "";
+          html += '<li class="kb-result' + (live ? " rv-live" : "") + '"' + resultStyle + ">" +
+            '<span class="match-dot' + (solid ? " is-solid" : "") + (live ? " rv-live rv-pop" : "") + '"' + resultStyle + ' aria-hidden="true"></span>' +
+            '<span class="kb-title">' + esc(title) + "</span>" +
+          "</li>";
+        });
+        html += "</ul>" +
+          '<p class="kb-note">Hollow dot: weak match.</p>';
+      }
+      html += "</li>";
+      return html;
+    }
+
+    function scenarioSlideMarkup() {
+      const scenario = currentScenario();
+      const shown = Math.min(runState.shown, scenario.steps.length);
+      let rows = "";
+      for (let i = 0; i < shown; i += 1) {
+        rows += stepMarkup(scenario.steps[i], scenario, "static");
+      }
+      return '<div class="slide-body">' +
+        '<h2 class="rv" style="--i:0">Watch it work.</h2>' +
+        '<p class="sub rv" style="--i:1">Pick a request. Warrant plans, checks each tool against its tier, then runs it or stops.</p>' +
+        '<div class="scenario-picker rv" style="--i:2" role="group" aria-label="Scenarios">' + scenarioTabsMarkup() + "</div>" +
+        '<p class="request-panel rv" style="--i:3">' + esc(scenario.request) + "</p>" +
+        '<div class="demo-controls rv" style="--i:4" id="scenario-controls">' + scenarioControlsMarkup(false) + "</div>" +
+        '<ol class="turn-log" id="turn-log" aria-label="Turn log">' + rows + "</ol>" +
+        '<div id="scenario-complete">' + scenarioCompleteMarkup(false) + "</div>" +
+      "</div>";
+    }
+
+    function appendStepRow(step, scenario, mode) {
+      const log = document.getElementById("turn-log");
+      if (log) {
+        log.insertAdjacentHTML("beforeend", stepMarkup(step, scenario, mode));
+        if (mode === "playback" && step.ms > 0) {
+          const row = log.lastElementChild;
+          const time = row ? row.querySelector(".turn-time") : null;
+          if (time) {
+            startTimeTick(time, step.ms);
+          }
+        }
+      }
+    }
+
+    function refreshScenarioControls(animateFinal) {
+      const controls = document.getElementById("scenario-controls");
+      if (controls) {
+        controls.innerHTML = scenarioControlsMarkup(animateFinal);
+      }
+      const complete = document.getElementById("scenario-complete");
+      if (complete) {
+        complete.innerHTML = scenarioCompleteMarkup(animateFinal);
+      }
+    }
+
+    function finishScenarioRun(animateFinal) {
+      cancelPlayback();
+      runState.playing = false;
+      runState.shown = currentScenario().steps.length;
+      refreshScenarioControls(animateFinal);
+    }
+
+    function revealNextStep() {
+      scenarioTimer = null;
+      if (!runState.playing) {
+        return;
+      }
+      const scenario = currentScenario();
+      if (runState.shown >= scenario.steps.length) {
+        finishScenarioRun(false);
+        return;
+      }
+      const step = scenario.steps[runState.shown];
+      runState.shown += 1;
+      appendStepRow(step, scenario, "playback");
+      if (runState.shown >= scenario.steps.length) {
+        finishScenarioRun(true);
+        return;
+      }
+      scenarioTimer = setTimeout(revealNextStep, 450);
+    }
+
+    function startScenarioRun() {
+      if (runState.playing) {
+        return;
+      }
+      const scenario = currentScenario();
+      cancelPlayback();
+      clearTimeTicks();
+      runState.playing = true;
+      runState.shown = 0;
+      const log = document.getElementById("turn-log");
+      if (log) {
+        log.innerHTML = "";
+      }
+      refreshScenarioControls(false);
+      if (prefersReducedMotion()) {
+        runState.playing = false;
+        runState.shown = scenario.steps.length;
+        scenario.steps.forEach(function (step) {
+          appendStepRow(step, scenario, "static");
+        });
+        refreshScenarioControls(false);
+        return;
+      }
+      revealNextStep();
+    }
+
+    function skipScenarioRun() {
+      if (!runState.playing) {
+        return;
+      }
+      const scenario = currentScenario();
+      cancelPlayback();
+      runState.playing = false;
+      const animate = !prefersReducedMotion();
+      const mode = animate ? "skip" : "static";
+      for (let i = runState.shown; i < scenario.steps.length; i += 1) {
+        appendStepRow(scenario.steps[i], scenario, mode);
+      }
+      runState.shown = scenario.steps.length;
+      refreshScenarioControls(animate);
+    }
+
+    function selectScenario(index) {
+      const next = Math.max(0, Math.min(SCENARIOS.length - 1, index));
+      if (next === runState.scenario) {
+        return;
+      }
+      cancelPlayback();
+      runState.scenario = next;
+      runState.playing = false;
+      runState.shown = 0;
+      if (current === 3) {
+        renderSlide(3, { enter: false });
+      }
+    }
+
+    let approvalTimer = null;
+
+    function approvalTagText() {
+      switch (approval.status) {
+        case "approving":
+          return "APPROVING";
+        case "approved":
+          return "APPROVED";
+        case "rejected":
+          return "REJECTED";
+        default:
+          return "PENDING APPROVAL";
+      }
+    }
+
+    function approvalOutcomeText() {
+      if (approval.decision === "approved") {
+        return "Approved. Nothing was sent, because this is a walkthrough. In the live app, Warrant checks the real delivery result before it tells you it worked.";
+      }
+      if (approval.decision === "rejected") {
+        return "Rejected. Nothing was sent and the draft is closed.";
+      }
+      return "";
+    }
+
+    function approvalRecipientsMarkup() {
+      return BROADCAST_DRAFT.recipients.map(function (recipient, index) {
+        return '<li class="recipient-item rv" style="--i:' + (5 + index * 0.5) + '">' +
+          '<span class="recipient-name">' + esc(recipient.name) + "</span>" +
+          '<span class="recipient-email">' + esc(recipient.email) + "</span>" +
+        "</li>";
+      }).join("");
+    }
+
+    function approvalReadMarkup(entrance) {
+      return '<div class="approval-read">' +
+        '<div class="approval-read-block' + (entrance ? " rv" : "") + '"' +
+          (entrance ? ' style="--i:7"' : "") + ">" +
+          '<span class="approval-label">Subject</span>' +
+          '<p class="approval-subject-text">' + esc(approval.subject) + "</p>" +
+        "</div>" +
+        '<div class="approval-read-block' + (entrance ? " rv" : "") + '"' +
+          (entrance ? ' style="--i:8"' : "") + ">" +
+          '<span class="approval-label">Body</span>' +
+          '<p class="approval-body-text">' + esc(approval.body) + "</p>" +
+        "</div>" +
+      "</div>";
+    }
+
+    function approvalEditMarkup(entrance) {
+      return '<div class="approval-edit">' +
+        '<div class="approval-field' + (entrance ? " rv" : "") + '"' +
+          (entrance ? ' style="--i:7"' : "") + ">" +
+          '<div class="approval-field-head">' +
+            '<label class="approval-label" for="approval-subject">Subject</label>' +
+            '<span class="approval-counter" id="approval-subject-count">' + approval.subject.length + " / 200</span>" +
+          "</div>" +
+          '<input class="approval-input" id="approval-subject" data-approval-field="subject" type="text" maxlength="200" aria-describedby="approval-subject-count" value="' + esc(approval.subject) + '">' +
+        "</div>" +
+        '<div class="approval-field' + (entrance ? " rv" : "") + '"' +
+          (entrance ? ' style="--i:8"' : "") + ">" +
+          '<div class="approval-field-head">' +
+            '<label class="approval-label" for="approval-body">Body</label>' +
+            '<span class="approval-counter" id="approval-body-count">' + approval.body.length + " / 10000</span>" +
+          "</div>" +
+          '<textarea class="approval-textarea" id="approval-body" data-approval-field="body" maxlength="10000" rows="10" aria-describedby="approval-body-count">' + esc(approval.body) + "</textarea>" +
+        "</div>" +
+      "</div>";
+    }
+
+    function approvalContentMarkup(entrance) {
+      return approval.editing ? approvalEditMarkup(entrance) : approvalReadMarkup(entrance);
+    }
+
+    function approvalActionsMarkup() {
+      if (approval.status === "approved" || approval.status === "rejected") {
+        return '<div class="approval-text-actions">' +
+          '<button type="button" class="text-button" data-approval-action="retry">Try again</button>' +
+        "</div>";
+      }
+      if (approval.status === "approving") {
+        return '<button type="button" class="btn btn-primary btn-sentence" data-approval-action="approve" disabled>Approving...</button>' +
+          '<button type="button" class="btn btn-secondary btn-sentence" data-approval-action="reject" disabled>Reject</button>';
+      }
+      if (approval.editing) {
+        return '<button type="button" class="btn btn-primary btn-sentence" data-approval-action="save">Save</button>' +
+          '<button type="button" class="btn btn-secondary btn-sentence" data-approval-action="cancel">Cancel</button>';
+      }
+      let html = '<button type="button" class="btn btn-primary btn-sentence" data-approval-action="approve">Approve and send</button>' +
+        '<button type="button" class="btn btn-secondary btn-sentence" data-approval-action="reject">Reject</button>' +
+        '<div class="approval-text-actions">' +
+          '<button type="button" class="text-button" id="approval-edit" data-approval-action="edit">Edit</button>';
+      if (approval.edited) {
+        html += '<button type="button" class="text-button" data-approval-action="reset">Reset to original</button>';
+      }
+      html += "</div>";
+      return html;
+    }
+
+    function approvalOutcomeMarkup(animate) {
+      const text = approvalOutcomeText();
+      const show = Boolean(text);
+      const classes = "approval-outcome" + (show && animate ? " rv-live" : "");
+      return '<div class="' + classes + '" id="approval-outcome" role="status" tabindex="-1" style="--i:0"' + (show ? "" : " hidden") + ">" + (show ? esc(text) : "") + "</div>";
+    }
+
+    function approvalSlideMarkup() {
+      return '<div class="slide-body">' +
+        '<h2 class="rv" style="--i:0">Nothing sends until you approve.</h2>' +
+        '<p class="sub rv" style="--i:1">This is the draft from the catering broadcast. Read it, change it if you like, then approve or reject.</p>' +
+        '<div class="approval-card rv" style="--i:2" id="approval-card" data-status="' + esc(approval.status) + '">' +
+          (approval.status === "pending" ? '<span class="approval-stripe rv-wipe" style="--i:4.5" aria-hidden="true"></span>' : "") +
+          '<div class="approval-header rv" style="--i:3">' +
+            '<span class="approval-tag" id="approval-tag">' + esc(approvalTagText()) + "</span>" +
+            '<span class="approval-tool">sendBroadcast</span>' +
+          "</div>" +
+          '<div class="approval-recipients">' +
+            '<div class="approval-label-row">' +
+              '<span class="approval-label">To</span>' +
+              '<span class="approval-count">' + BROADCAST_DRAFT.recipients.length + " people</span>" +
+            "</div>" +
+            '<ul class="recipient-list">' + approvalRecipientsMarkup() + "</ul>" +
+            '<p class="approval-note">Recipients can\'t be edited.</p>' +
+          "</div>" +
+          '<div class="approval-content" id="approval-content">' + approvalContentMarkup(true) + "</div>" +
+          '<div class="approval-actions rv" style="--i:9" id="approval-actions">' + approvalActionsMarkup() + "</div>" +
+          approvalOutcomeMarkup(false) +
+        "</div>" +
+        '<p class="approval-footnote rv" style="--i:10.5">The live app can also suggest a rewrite of the body (shorter, friendlier, fix grammar). It only suggests. You decide.</p>' +
+      "</div>";
+    }
+
+    function focusApprovalEdit() {
+      const edit = document.getElementById("approval-edit");
+      if (edit) {
+        edit.focus();
+      }
+    }
+
+    function popApprovalTag() {
+      const tag = document.getElementById("approval-tag");
+      if (!tag || prefersReducedMotion()) {
+        return;
+      }
+      tag.classList.remove("rv-live", "rv-pop");
+      tag.style.setProperty("--dur-reveal", "200ms");
+      tag.style.setProperty("--i", "0");
+      void tag.offsetWidth;
+      tag.classList.add("rv-live", "rv-pop");
+    }
+
+    function wipeOutApprovalStripe() {
+      const card = document.getElementById("approval-card");
+      const stripe = card ? card.querySelector(".approval-stripe") : null;
+      if (!stripe) {
+        return;
+      }
+      if (prefersReducedMotion()) {
+        stripe.remove();
+        return;
+      }
+      stripe.classList.remove("rv-wipe", "rv-live");
+      void stripe.offsetWidth;
+      stripe.classList.add("rv-wipe-out");
+      setTimeout(function () {
+        if (stripe.parentNode) {
+          stripe.remove();
+        }
+      }, 260);
+    }
+
+    function ensureApprovalStripe(animate) {
+      const card = document.getElementById("approval-card");
+      if (!card || approval.status !== "pending") {
+        return;
+      }
+      if (card.querySelector(".approval-stripe")) {
+        return;
+      }
+      const stripe = document.createElement("span");
+      stripe.className = "approval-stripe" + (animate ? " rv-live rv-wipe" : "");
+      stripe.style.setProperty("--i", "0");
+      stripe.setAttribute("aria-hidden", "true");
+      card.insertBefore(stripe, card.firstChild);
+    }
+
+    function refreshApprovalRegions(options) {
+      const settings = options || {};
+      const card = document.getElementById("approval-card");
+      if (!card) {
+        return;
+      }
+      card.setAttribute("data-status", approval.status);
+      const tag = document.getElementById("approval-tag");
+      if (tag) {
+        tag.textContent = approvalTagText();
+      }
+      const content = document.getElementById("approval-content");
+      if (content) {
+        content.innerHTML = approvalContentMarkup(false);
+      }
+      const actions = document.getElementById("approval-actions");
+      if (actions) {
+        actions.innerHTML = approvalActionsMarkup();
+      }
+      const outcome = document.getElementById("approval-outcome");
+      if (outcome) {
+        const text = approvalOutcomeText();
+        outcome.classList.remove("rv-live");
+        if (text) {
+          outcome.textContent = text;
+          outcome.hidden = false;
+          if (settings.animateOutcome && !prefersReducedMotion()) {
+            void outcome.offsetWidth;
+            outcome.classList.add("rv-live");
+          }
+        } else {
+          outcome.textContent = "";
+          outcome.hidden = true;
+        }
+      }
+      if (settings.animateTag) {
+        popApprovalTag();
+      }
+      if (settings.focusOutcome) {
+        const target = document.getElementById("approval-outcome");
+        if (target) {
+          target.focus();
+        }
+      }
+    }
+
+    function startApprovalEdit() {
+      if (approval.status !== "pending") {
+        return;
+      }
+      approval.editing = true;
+      refreshApprovalRegions();
+      const subject = document.getElementById("approval-subject");
+      if (subject) {
+        subject.focus();
+      }
+    }
+
+    function cancelApprovalEdit() {
+      if (!approval.editing) {
+        return;
+      }
+      approval.editing = false;
+      refreshApprovalRegions();
+      focusApprovalEdit();
+    }
+
+    function saveApprovalEdit() {
+      if (!approval.editing) {
+        return;
+      }
+      const subject = document.getElementById("approval-subject");
+      const body = document.getElementById("approval-body");
+      if (!subject || !body) {
+        return;
+      }
+      approval.subject = subject.value;
+      approval.body = body.value;
+      approval.saved = true;
+      approval.edited = approval.subject !== approval.original.subject ||
+        approval.body !== approval.original.body;
+      approval.editing = false;
+      refreshApprovalRegions();
+      focusApprovalEdit();
+    }
+
+    function resetApprovalText() {
+      if (approval.editing || !approval.edited) {
+        return;
+      }
+      approval.subject = approval.original.subject;
+      approval.body = approval.original.body;
+      approval.saved = false;
+      approval.edited = false;
+      approval.editing = false;
+      refreshApprovalRegions();
+      focusApprovalEdit();
+    }
+
+    function startApproval() {
+      if (approval.status !== "pending" || approval.editing) {
+        return;
+      }
+      if (approvalTimer !== null) {
+        clearTimeout(approvalTimer);
+        approvalTimer = null;
+      }
+      approval.status = "approving";
+      approval.decision = null;
+      refreshApprovalRegions({ animateTag: true });
+      wipeOutApprovalStripe();
+      approvalTimer = setTimeout(function () {
+        approvalTimer = null;
+        approval.status = "approved";
+        approval.decision = "approved";
+        refreshApprovalRegions({ focusOutcome: true, animateOutcome: true });
+      }, 700);
+    }
+
+    function rejectApproval() {
+      if (approval.status !== "pending" || approval.editing) {
+        return;
+      }
+      if (approvalTimer !== null) {
+        clearTimeout(approvalTimer);
+        approvalTimer = null;
+      }
+      approval.status = "rejected";
+      approval.decision = "rejected";
+      refreshApprovalRegions({ focusOutcome: true, animateOutcome: true, animateTag: true });
+      wipeOutApprovalStripe();
+    }
+
+    function retryApproval() {
+      if (approval.status !== "approved" && approval.status !== "rejected") {
+        return;
+      }
+      if (approvalTimer !== null) {
+        clearTimeout(approvalTimer);
+        approvalTimer = null;
+      }
+      approval.status = "pending";
+      approval.editing = false;
+      approval.saved = false;
+      approval.subject = approval.original.subject;
+      approval.body = approval.original.body;
+      approval.edited = false;
+      approval.decision = null;
+      refreshApprovalRegions({ animateTag: true });
+      ensureApprovalStripe(true);
+      const approve = document.querySelector('[data-approval-action="approve"]');
+      if (approve) {
+        approve.focus();
+      }
+    }
+
+    function handleApprovalAction(action) {
+      if (action === "edit") {
+        startApprovalEdit();
+      } else if (action === "save") {
+        saveApprovalEdit();
+      } else if (action === "cancel") {
+        cancelApprovalEdit();
+      } else if (action === "reset") {
+        resetApprovalText();
+      } else if (action === "approve") {
+        startApproval();
+      } else if (action === "reject") {
+        rejectApproval();
+      } else if (action === "retry") {
+        retryApproval();
+      }
+    }
+
+    function traceKindLabel(kind) {
+      if (kind === "plan") return "PLAN";
+      if (kind === "permission") return "PERMISSION";
+      if (kind === "tool") return "TOOL CALL";
+      if (kind === "response") return "RESPONSE";
+      return String(kind).toUpperCase();
+    }
+
+    function traceHaltedIndex(scenario) {
+      for (let i = 0; i < scenario.steps.length; i += 1) {
+        const step = scenario.steps[i];
+        if (step.kind === "tool" && step.output && step.output.halted) {
+          return i;
+        }
+      }
+      return -1;
+    }
+
+    function ensureTraceState() {
+      if (traceView.scenario === null) {
+        traceView.scenario = runState.scenario;
+      }
+      const scenario = SCENARIOS[traceView.scenario] || SCENARIOS[0];
+      if (scenario.id === "broadcast" && !traceBroadcastOpened) {
+        const haltedIndex = traceHaltedIndex(scenario);
+        if (haltedIndex >= 0) {
+          traceView.open[scenario.id + ":" + haltedIndex] = true;
+        }
+        traceBroadcastOpened = true;
+      }
+      return scenario;
+    }
+
+    function traceTotalMs(scenario) {
+      return scenario.steps.reduce(function (total, step) {
+        return total + (Number(step.ms) || 0);
+      }, 0);
+    }
+
+    function traceOutcome(scenario) {
+      if (scenario.id !== "broadcast") {
+        return "Completed";
+      }
+      if (approval.decision === "approved") {
+        return "Approved by you";
+      }
+      if (approval.decision === "rejected") {
+        return "Rejected by you";
+      }
+      return "Halted: waiting for approval";
+    }
+
+    function traceScenarioTabsMarkup() {
+      return SCENARIOS.map(function (scenario, index) {
+        return '<button type="button" class="scenario-tab" data-trace-scenario="' + index + '" aria-pressed="' + (index === traceView.scenario ? "true" : "false") + '">' + esc(scenario.tab) + "</button>";
+      }).join("");
+    }
+
+    function traceRowData(scenario) {
+      const rows = [];
+      const total = traceTotalMs(scenario);
+      scenario.steps.forEach(function (step) {
+        rows.push({
+          label: traceKindLabel(step.kind),
+          name: step.tool || step.kind,
+          tier: step.kind === "permission" || step.kind === "tool" ? step.tier : null,
+          time: formatMs(step.ms),
+          input: step.input,
+          output: step.output,
+          pendingHalt: Boolean(step.output && step.output.halted) && approval.decision === null,
+          permission: step.kind === "permission",
+          byYou: false,
+          inputLabel: "Input",
+          outputLabel: "Output"
+        });
+      });
+      rows.push({
+        label: "TURN",
+        name: "",
+        tier: null,
+        time: formatMs(total),
+        input: { message: scenario.request },
+        output: scenario.id === "broadcast"
+          ? { halted: true, reason: "pending_approval" }
+          : { response: scenario.finalText },
+        pendingHalt: false,
+        permission: false,
+        byYou: false,
+        inputLabel: "Input",
+        outputLabel: "Output"
+      });
+      if (scenario.id === "broadcast") {
+        if (approval.edited) {
+          rows.push({
+            label: "YOU",
+            name: "Edit saved",
+            tier: null,
+            time: "",
+            input: approval.original,
+            output: { subject: approval.subject, body: approval.body },
+            pendingHalt: false,
+            permission: false,
+            byYou: true,
+            inputLabel: "Before",
+            outputLabel: "After"
+          });
+        }
+        if (approval.decision === "approved") {
+          rows.push({
+            label: "YOU",
+            name: "Approved by you",
+            tier: null,
+            time: "",
+            input: { action: "approve" },
+            output: { status: "approved", sent: false, note: "Walkthrough only. Nothing was sent." },
+            pendingHalt: false,
+            permission: false,
+            byYou: true,
+            inputLabel: "Input",
+            outputLabel: "Output"
+          });
+        }
+        if (approval.decision === "rejected") {
+          rows.push({
+            label: "YOU",
+            name: "Rejected by you",
+            tier: null,
+            time: "",
+            input: { action: "reject" },
+            output: { status: "rejected", sent: false },
+            pendingHalt: false,
+            permission: false,
+            byYou: true,
+            inputLabel: "Input",
+            outputLabel: "Output"
+          });
+        }
+      }
+      return { rows: rows, total: total };
+    }
+
+    function traceJsonBlock(label, value) {
+      return '<div class="trace-block">' +
+        '<span class="trace-block-label">' + esc(label) + "</span>" +
+        '<pre class="trace-pre" tabindex="0">' + esc(JSON.stringify(value, null, 2)) + "</pre>" +
+      "</div>";
+    }
+
+    function traceRowsMarkup(scenario, live, rows) {
+      let html = "";
+      rows.forEach(function (row, index) {
+        const key = scenario.id + ":" + index;
+        const panelId = "trace-panel-" + scenario.id + "-" + index;
+        const open = traceView.open[key] === true;
+        const classes = ["trace-row"];
+        if (row.permission) classes.push("is-permission");
+        if (row.pendingHalt) classes.push("is-pending");
+        classes.push(live ? "rv-live" : "rv");
+        const rowI = live ? index : 4 + index * 0.5;
+        const style = live
+          ? ' style="--i:' + rowI + ';--stagger:60ms"'
+          : ' style="--i:' + rowI + '"';
+        html += '<li class="' + classes.join(" ") + '"' + style + ">";
+        if (row.pendingHalt) {
+          const stripeClass = live ? "turn-stripe rv-live rv-wipe" : "turn-stripe rv-wipe";
+          const stripeI = live ? index + 5 : rowI + 3;
+          html += '<span class="' + stripeClass + '" style="--i:' + stripeI + '" aria-hidden="true"></span>';
+        }
+        html += '<button type="button" class="trace-toggle" data-trace-toggle data-trace-key="' + esc(key) + '" aria-expanded="' + (open ? "true" : "false") + '" aria-controls="' + esc(panelId) + '">' +
+          '<span class="trace-kind">' + esc(row.label) + "</span>";
+        if (row.name) {
+          html += '<span class="trace-name">' + esc(row.name) + "</span>";
+        }
+        if (row.tier) {
+          html += '<span class="turn-tier">' + esc(row.tier) + "</span>";
+        }
+        html += '<span class="trace-time">' + esc(row.byYou ? "by you" : row.time) + "</span>" +
+          '<span class="trace-chevron" aria-hidden="true"></span>' +
+        "</button>" +
+        '<div class="trace-panel" id="' + esc(panelId) + '"' + (open ? "" : " hidden") + ">" +
+          traceJsonBlock(row.inputLabel, row.input) +
+          traceJsonBlock(row.outputLabel, row.output) +
+        "</div>" +
+        "</li>";
+      });
+      return html;
+    }
+
+    function traceSlideMarkup() {
+      const scenario = ensureTraceState();
+      const live = tracePickerRerender;
+      const data = traceRowData(scenario);
+      const rowsHtml = traceRowsMarkup(scenario, live, data.rows);
+      const lastRowI = 4 + Math.max(0, data.rows.length - 1) * 0.5;
+      const noteI = lastRowI + 0.5;
+      const note = scenario.id === "broadcast"
+        ? "Step names, timings and the send payload come from a real run. Some payloads are simplified."
+        : "This run is illustrative. It has the same structure as a real trace.";
+      return '<div class="slide-body">' +
+        '<h2 class="rv" style="--i:0">Every step leaves a record.</h2>' +
+        '<p class="sub rv" style="--i:1">This is the decision chain behind the request you picked. Tap a row to see exactly what went in and what came out.</p>' +
+        '<div class="scenario-picker rv" style="--i:2" role="group" aria-label="Scenarios">' + traceScenarioTabsMarkup() + "</div>" +
+        '<div class="trace-summary rv" style="--i:3">' +
+          '<span class="trace-summary-count">' + scenario.steps.length + " steps</span>" +
+          '<span class="trace-summary-time">' + (data.total / 1000).toFixed(1) + " s</span>" +
+          '<span class="trace-summary-outcome">' + esc(traceOutcome(scenario)) + "</span>" +
+        "</div>" +
+        '<ol class="trace-list">' + rowsHtml + "</ol>" +
+        '<p class="trace-note rv" style="--i:' + noteI + '">' + esc(note) + "</p>" +
+      "</div>";
+    }
+
+    function selectTraceScenario(index) {
+      const next = Math.max(0, Math.min(SCENARIOS.length - 1, index));
+      if (next === traceView.scenario) {
+        return;
+      }
+      traceView.scenario = next;
+      tracePickerRerender = true;
+      try {
+        renderSlide(5, { enter: false });
+      } finally {
+        tracePickerRerender = false;
+      }
+    }
+
+    const slides = [
+      function () {
+        return wrapSlide(
+          '<div class="slide-body">' +
+            '<h1><span class="rv hero-line" style="--i:0">Most AI agents act first.</span> <span class="rv hero-line" style="--i:1.5">Warrant asks first.</span></h1>' +
+            '<p class="sub rv" style="--i:3">Warrant is an operations assistant for a fictional Lagos events studio. It plans, calls tools and drafts emails. Anything that leaves the building waits for a person to approve it.</p>' +
+            '<div class="actions rv" style="--i:4">' +
+              '<button type="button" class="btn btn-primary" data-goto="2">Show me how it works</button>' +
+              '<a class="btn btn-secondary" href="#7" data-goto="7">Skip to the repo</a>' +
+            "</div>" +
+          "</div>" +
+          '<div class="trace-strip rv" style="--i:5.5" aria-label="Example trace">' +
+            '<div class="trace-row trace-row-1 rv" style="--i:6.5">' +
+              '<span class="trace-name">resolveAudience</span>' +
+              '<span class="trace-tag">AUTO</span>' +
+              '<span class="trace-check" aria-hidden="true">✓</span>' +
+              '<span class="trace-time">458 ms</span>' +
+            "</div>" +
+            '<div class="trace-row trace-row-2 rv" style="--i:7.5">' +
+              '<span class="trace-stripe rv-wipe" style="--i:10.5" aria-hidden="true"></span>' +
+              '<span class="trace-name">sendBroadcast</span>' +
+              '<span class="trace-tag">NEEDS APPROVAL</span>' +
+              '<span class="trace-time">halted</span>' +
+            "</div>" +
+          "</div>"
+        );
+      },
+
+      function () {
+        return wrapSlide(
+          '<div class="slide-body">' +
+            '<h2 class="rv" style="--i:0">Agents lie to you. Mine did.</h2>' +
+            '<p class="sub rv" style="--i:1">Three things Warrant did during testing, before I fixed them.</p>' +
+            '<div class="ledger">' +
+              '<span class="ledger-line ledger-line-top rv rv-x" style="--i:3" aria-hidden="true"></span>' +
+              '<div class="ledger-head rv" style="--i:2" aria-hidden="true">' +
+                "<span>It did</span>" +
+                "<span>The fix</span>" +
+              "</div>" +
+              '<article class="ledger-row">' +
+                '<div class="ledger-cell ledger-did rv" style="--i:3">' +
+                  '<span class="ledger-label">It did</span>' +
+                  "<p>Asked to message the catering team, it invented an address, catering-team@solmara.com, and drafted an email to it.</p>" +
+                "</div>" +
+                '<div class="ledger-cell ledger-fix rv" style="--i:4">' +
+                  '<span class="ledger-fix-line rv rv-y" style="--i:4" aria-hidden="true"></span>' +
+                  '<span class="ledger-label">The fix</span>' +
+                  "<p>Every recipient must be a known employee, customer or lead, or something you typed. This is checked before an approval card exists.</p>" +
+                "</div>" +
+              "</article>" +
+              '<article class="ledger-row">' +
+                '<span class="ledger-line rv rv-x" style="--i:6" aria-hidden="true"></span>' +
+                '<div class="ledger-cell ledger-did rv" style="--i:6">' +
+                  '<span class="ledger-label">It did</span>' +
+                  "<p>In sandbox mode every email is rerouted to a test inbox, but the confirmation named the real recipient. It said sent when it hadn't.</p>" +
+                "</div>" +
+                '<div class="ledger-cell ledger-fix rv" style="--i:7">' +
+                  '<span class="ledger-fix-line rv rv-y" style="--i:7" aria-hidden="true"></span>' +
+                  '<span class="ledger-label">The fix</span>' +
+                  "<p>Completion messages now say what actually happened.</p>" +
+                "</div>" +
+              "</article>" +
+              '<article class="ledger-row">' +
+                '<span class="ledger-line rv rv-x" style="--i:9" aria-hidden="true"></span>' +
+                '<div class="ledger-cell ledger-did rv" style="--i:9">' +
+                  '<span class="ledger-label">It did</span>' +
+                  "<p>Asked to update a lead, it reported success. Warrant has no tool that updates a lead.</p>" +
+                "</div>" +
+                '<div class="ledger-cell ledger-fix rv" style="--i:10">' +
+                  '<span class="ledger-fix-line rv rv-y" style="--i:10" aria-hidden="true"></span>' +
+                  '<span class="ledger-label">The fix</span>' +
+                  "<p>It has to say when it has no tool for the job.</p>" +
+                "</div>" +
+              "</article>" +
+            "</div>" +
+            '<p class="closing-line rv" style="--i:12">When asking the model nicely didn\'t work, I stopped asking and added checks in code.</p>' +
+          "</div>"
+        );
+      },
+
+      function () {
+        return wrapSlide(
+          '<div class="slide-body">' +
+            '<h2 class="rv" style="--i:0">The model proposes. The code decides.</h2>' +
+            '<p class="sub rv" style="--i:1">Every tool sits in one of three tiers. The model can\'t change that.</p>' +
+            '<div class="path-wrap">' +
+              '<span class="path-rail rv rv-y" style="--i:2; --dur-draw:700ms" aria-hidden="true"></span>' +
+              '<ol class="path">' +
+                '<li class="path-stage rv" style="--i:3">' +
+                  '<span class="stage-num" aria-hidden="true">01</span>' +
+                  '<p class="stage-text"><strong class="stage-name">Planner</strong>: picks which tools to call.</p>' +
+                "</li>" +
+                '<li class="path-stage">' +
+                  '<span class="stage-num rv" style="--i:4" aria-hidden="true">02</span>' +
+                  '<div class="gate">' +
+                    '<span class="gate-rule gate-rule-top rv rv-x" style="--i:4" aria-hidden="true"></span>' +
+                    '<p class="stage-text rv" style="--i:4"><strong class="stage-name">Permission layer</strong>: checks each tool\'s tier.</p>' +
+                    '<div class="tier-lines">' +
+                      '<div class="tier-line rv" style="--i:5">' +
+                        '<span class="tier-marker" aria-hidden="true"></span>' +
+                        '<div class="tier-copy">' +
+                          '<span class="tier-status">AUTO passes</span>' +
+                          '<span class="tier-tools">searchKnowledgeBase, getCustomer, resolveAudience</span>' +
+                        "</div>" +
+                      "</div>" +
+                      '<div class="tier-line rv" style="--i:6">' +
+                        '<span class="tier-marker" aria-hidden="true"></span>' +
+                        '<div class="tier-copy">' +
+                          '<span class="tier-status">LOG AND RUN passes, flagged</span>' +
+                          '<span class="tier-tools">createTask, createLead</span>' +
+                        "</div>" +
+                      "</div>" +
+                      '<div class="tier-line is-stop rv" style="--i:7">' +
+                        '<span class="tier-marker rv-pop" style="--i:7.8" aria-hidden="true"></span>' +
+                        '<div class="tier-copy">' +
+                          '<span class="tier-status">NEEDS APPROVAL stops here</span>' +
+                          '<span class="tier-tools">sendEmail, sendBroadcast</span>' +
+                        "</div>" +
+                      "</div>" +
+                    "</div>" +
+                    '<span class="gate-rule gate-rule-bottom rv rv-x" style="--i:4" aria-hidden="true"></span>' +
+                  "</div>" +
+                "</li>" +
+                '<li class="path-stage is-muted rv" style="--i:8">' +
+                  '<span class="stage-num" aria-hidden="true">03</span>' +
+                  '<p class="stage-text"><strong class="stage-name">Tool execution</strong>: runs what is allowed.</p>' +
+                "</li>" +
+                '<li class="path-stage is-muted rv" style="--i:8.5">' +
+                  '<span class="stage-num" aria-hidden="true">04</span>' +
+                  '<p class="stage-text"><strong class="stage-name">Result validator</strong>: rejects malformed tool output.</p>' +
+                "</li>" +
+                '<li class="path-stage is-muted rv" style="--i:9">' +
+                  '<span class="stage-num" aria-hidden="true">05</span>' +
+                  '<p class="stage-text"><strong class="stage-name">Memory</strong>: keeps a rolling summary and long-term facts.</p>' +
+                "</li>" +
+                '<li class="path-stage is-muted rv" style="--i:9.5">' +
+                  '<span class="stage-num" aria-hidden="true">06</span>' +
+                  '<p class="stage-text"><strong class="stage-name">Final response</strong>: streamed back to you.</p>' +
+                "</li>" +
+                '<li class="path-stage is-muted rv" style="--i:10">' +
+                  '<span class="stage-num" aria-hidden="true">07</span>' +
+                  '<p class="stage-text"><strong class="stage-name">Trace</strong>: every step is logged, append-only.</p>' +
+                "</li>" +
+              "</ol>" +
+            "</div>" +
+            '<p class="rule-note rv" style="--i:11">A needs-approval tool always stops the loop. The loop is capped at 4 steps.</p>' +
+          "</div>"
+        );
+      },
+
+      function () {
+        return wrapSlide(scenarioSlideMarkup());
+      },
+
+      function () {
+        return wrapSlide(approvalSlideMarkup());
+      },
+
+      function () {
+        return wrapSlide(traceSlideMarkup());
+      },
+
+      function () {
+        return wrapSlide(
+          '<div class="slide-body">' +
+            '<p class="lead rv" style="--i:0"><span class="num" style="--i:1">15</span> test scripts run offline. The knowledge-base confidence rule went from <span class="num" style="--i:1">31%</span> to <span class="num" style="--i:1">95%</span> precision on <span class="num" style="--i:1">115</span> scored results.</p>' +
+            '<h3 class="limits-title rv" style="--i:3">What it can\'t do yet</h3>' +
+            '<ul class="limits-list">' +
+              '<li class="rv" style="--i:4">No tool that updates or lists leads.</li>' +
+              '<li class="rv" style="--i:5">One shared password, no per-user roles.</li>' +
+              '<li class="rv" style="--i:6">In one multi-step trace, 46 of 48 seconds were planner time.</li>' +
+              '<li class="rv" style="--i:7">The confidence rule was calibrated on 23 labeled queries, a small set.</li>' +
+            "</ul>" +
+            '<p class="bio rv" style="--i:8">I\'m Jon Osaghae, an applied AI engineer in Lagos. I build internal AI systems for businesses. If you\'re hiring for that, or need one built, say hi.</p>' +
+            '<div class="actions rv" style="--i:9">' +
+              '<a class="btn btn-primary" href="https://github.com/JonOnTheHub/ai-ops-assistant" target="_blank" rel="noopener noreferrer">View the code on GitHub</a>' +
+              '<a class="btn btn-secondary" href="mailto:johnnieosaghae@gmail.com?subject=Warrant">Email me</a>' +
+            "</div>" +
+          "</div>"
+        );
+      }
+    ];
+
+    const slideRoot = document.getElementById("slide-root");
+    const headerTitle = document.getElementById("header-slide-title");
+    const backBtn = document.getElementById("nav-back");
+    const nextBtn = document.getElementById("nav-next");
+    const dots = Array.from(document.querySelectorAll(".dot"));
+
+    let current = 0;
+    let previousSlideIndex = null;
+
+    function indexFromHash() {
+      const match = /^#([1-7])$/.exec(window.location.hash);
+      return match ? Number(match[1]) - 1 : 0;
+    }
+
+    function renderSlide(index, options) {
+      const opts = options || {};
+      const enter = opts.enter !== false;
+      const nextIndex = Math.max(0, Math.min(slides.length - 1, index));
+      const previous = previousSlideIndex;
+
+      if (current === 3 && nextIndex !== 3 && runState.playing) {
+        cancelPlayback();
+        runState.playing = false;
+        runState.shown = currentScenario().steps.length;
+      }
+
+      clearCountUps();
+      clearTimeTicks();
+      current = nextIndex;
+      headerTitle.textContent = titles[current];
+
+      slideRoot.innerHTML = slides[current]();
+
+      const slide = slideRoot.querySelector(".slide");
+      if (enter && slide) {
+        slide.setAttribute("data-enter", "");
+        if (previous !== null && previous !== current) {
+          slide.setAttribute("data-dir", current > previous ? "next" : "prev");
+        }
+      }
+      if (enter && slide && previous !== null && previous !== current) {
+        slide.setAttribute("tabindex", "-1");
+        slide.focus({ preventScroll: true });
+      }
+
+      if (enter && current === 6) {
+        slideRoot.querySelectorAll(".num").forEach(countUp);
+      }
+
+      previousSlideIndex = current;
+
+      backBtn.disabled = current === 0;
+      nextBtn.disabled = current === slides.length - 1;
+
+      dots.forEach(function (dot, dotIndex) {
+        const active = dotIndex === current;
+        dot.classList.toggle("is-active", active);
+        if (active) {
+          dot.setAttribute("aria-current", "step");
+        } else {
+          dot.removeAttribute("aria-current");
+        }
+      });
+
+      window.scrollTo(0, 0);
+    }
+
+    function goToSlide(index) {
+      const nextIndex = Math.max(0, Math.min(slides.length - 1, index));
+      const nextHash = "#" + (nextIndex + 1);
+      if (window.location.hash === nextHash) {
+        renderSlide(nextIndex);
+      } else {
+        window.location.hash = nextHash;
+      }
+    }
+
+    window.addEventListener("hashchange", function () {
+      renderSlide(indexFromHash());
+    });
+
+    backBtn.addEventListener("click", function () {
+      goToSlide(current - 1);
+    });
+
+    nextBtn.addEventListener("click", function () {
+      goToSlide(current + 1);
+    });
+
+    dots.forEach(function (dot) {
+      dot.addEventListener("click", function () {
+        goToSlide(Number(dot.getAttribute("data-dot")));
+      });
+    });
+
+    document.addEventListener("click", function (event) {
+      const target = event.target instanceof Element ? event.target.closest("[data-goto]") : null;
+      if (!target) return;
+      event.preventDefault();
+      goToSlide(Number(target.getAttribute("data-goto")) - 1);
+    });
+
+    document.addEventListener("click", function (event) {
+      const target = event.target instanceof Element ? event.target.closest("[data-scenario], #run-scenario, #skip-scenario") : null;
+      if (!target) return;
+      event.preventDefault();
+      if (target.hasAttribute("data-scenario")) {
+        selectScenario(Number(target.getAttribute("data-scenario")));
+      } else if (target.id === "run-scenario") {
+        startScenarioRun();
+      } else if (target.id === "skip-scenario") {
+        skipScenarioRun();
+      }
+    });
+
+    document.addEventListener("click", function (event) {
+      const target = event.target instanceof Element ? event.target.closest("[data-trace-scenario], [data-trace-toggle]") : null;
+      if (!target) return;
+      event.preventDefault();
+      if (target.hasAttribute("data-trace-scenario")) {
+        selectTraceScenario(Number(target.getAttribute("data-trace-scenario")));
+        return;
+      }
+      const key = target.getAttribute("data-trace-key");
+      const panelId = target.getAttribute("aria-controls");
+      const panel = panelId ? document.getElementById(panelId) : null;
+      if (!key || !panel) return;
+      const nextOpen = target.getAttribute("aria-expanded") !== "true";
+      target.setAttribute("aria-expanded", nextOpen ? "true" : "false");
+      panel.hidden = !nextOpen;
+      panel.classList.remove("is-opening");
+      if (nextOpen) {
+        traceView.open[key] = true;
+        if (!prefersReducedMotion()) {
+          void panel.offsetWidth;
+          panel.classList.add("is-opening");
+        }
+      } else {
+        delete traceView.open[key];
+      }
+    });
+
+    document.addEventListener("click", function (event) {
+      const target = event.target instanceof Element ? event.target.closest("[data-approval-action]") : null;
+      if (!target || target.disabled) {
+        return;
+      }
+      event.preventDefault();
+      handleApprovalAction(target.getAttribute("data-approval-action"));
+    });
+
+    document.addEventListener("input", function (event) {
+      const field = event.target instanceof Element ? event.target.closest("[data-approval-field]") : null;
+      if (!field) {
+        return;
+      }
+      const counter = document.getElementById(field.id + "-count");
+      if (!counter) {
+        return;
+      }
+      const maxLength = field.getAttribute("maxlength");
+      counter.textContent = field.value.length + " / " + maxLength;
+    });
+
+    function startsInTextTarget(target) {
+      return target instanceof Element && Boolean(target.closest("input, textarea, [contenteditable='true']"));
+    }
+
+    document.addEventListener("keydown", function (event) {
+      if (startsInTextTarget(event.target)) return;
+
+      if (event.key === "ArrowLeft") {
+        if (current > 0) {
+          event.preventDefault();
+          goToSlide(current - 1);
+        }
+      } else if (event.key === "ArrowRight") {
+        if (current < slides.length - 1) {
+          event.preventDefault();
+          goToSlide(current + 1);
+        }
+      }
+    });
+
+    let touchStart = null;
+
+    document.addEventListener("touchstart", function (event) {
+      if (event.touches.length !== 1 || startsInTextTarget(event.target)) {
+        touchStart = null;
+        return;
+      }
+      const touch = event.touches[0];
+      touchStart = { x: touch.clientX, y: touch.clientY };
+    }, { passive: true });
+
+    document.addEventListener("touchend", function (event) {
+      if (!touchStart) return;
+      const touch = event.changedTouches[0];
+      const start = touchStart;
+      touchStart = null;
+      if (!touch) return;
+
+      const dx = touch.clientX - start.x;
+      const dy = touch.clientY - start.y;
+      if (Math.abs(dx) <= 70 || Math.abs(dx) <= Math.abs(dy)) return;
+
+      goToSlide(current + (dx < 0 ? 1 : -1));
+    }, { passive: true });
+
+    document.addEventListener("touchcancel", function () {
+      touchStart = null;
+    }, { passive: true });
+
+    renderSlide(indexFromHash());
+  </script>
+</body>
+</html>
