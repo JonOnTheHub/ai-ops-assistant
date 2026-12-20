@@ -32,7 +32,7 @@ function LoginForm() {
     };
 
     return (
-        <div className="h-[100dvh] bg-black text-neutral-200 flex items-center justify-center px-4">
+        <div className="h-[100dvh] bg-black text-neutral-200 flex flex-col items-center justify-center px-4">
             <form
                 onSubmit={handleSubmit}
                 className="w-full max-w-sm rounded-xl border border-neutral-800/60 bg-neutral-950 p-6 space-y-4"
@@ -74,6 +74,12 @@ function LoginForm() {
                     {loading ? "Checking..." : "Enter"}
                 </button>
             </form>
+            <a
+                href="/demo"
+                className="mt-4 inline-flex items-center min-h-[44px] font-mono text-xs text-neutral-500 underline hover:text-yellow-400"
+            >
+                No password? View the demo
+            </a>
         </div>
     );
 }

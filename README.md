@@ -2,9 +2,11 @@
 
 An AI operations assistant that doesn't act without earning the right to.
 
+**Try it without a password:** https://warrant.byjon.xyz/demo
+
 Most "AI agent" demos let the model freestyle: call any tool, chain any action, execute without guardrails. Warrant is the opposite bet. It is a constrained agent where every tool sits behind a permission tier, every decision leaves a trace, and anything that leaves the system (like an email to a real person) waits for human approval. That approval then reports back honestly, not optimistically.
 
-**Live:** https://usewarrant.vercel.app
+**Live:** https://warrant.byjon.xyz
 
 The demo data is a fictional client, Solmara Studio, a Lagos hospitality and events design studio.
 
@@ -140,6 +142,8 @@ npm run eval:support
 ```
 
 The `scripts/test-*.ts` files run offline with in-memory stand-ins for the database and email provider. They cover the classifier, retrieval and its calibration fixtures, memory compression, plain-text cleanup, recipient checks, tool schemas, the edit, refine and retry endpoints, and the draft editor (against a DOM). The client-bundle test guards against a client component importing server-only code.
+
+The public `/demo` page is a static, illustrative walkthrough with no server calls, locked by a Content-Security-Policy, and `scripts/test-demo-route.ts` guards that public path boundary.
 
 The retrieval rule was calibrated on 23 labeled queries (fixtures in `scripts/fixtures`). On 115 scored results the shipped rule was 95% precise at 80% recall. The old rank-based rule was 31% precise. That is a small corpus, so treat the floor values as calibrated, not proven.
 
